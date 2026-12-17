@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
+import { Analytics, type BeforeSendEvent } from '@vercel/analytics/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PingviteProvider } from './context/PingviteContext';
 import { Navbar } from './components/Navbar';
@@ -21,6 +22,13 @@ import {
 } from './pages/StaticPages';
 
 const queryClient = new QueryClient();
+
+/** Keeps guests' personal invitation links out of the visitor statistics. */
+const hideInviteCode = (event: BeforeSendEvent): BeforeSendEvent => {
+  const url = new URL(event.url);
+  url.searchParams.delete('invite');
+  return { ...event, url: url.toString() };
+};
 
 const ScrollToTop: React.FC = () => {
   const { pathname } = useLocation();
@@ -67,6 +75,7 @@ export function App() {
           </div>
         </BrowserRouter>
       </PingviteProvider>
+      <Analytics beforeSend={hideInviteCode} />
     </QueryClientProvider>
   );
 }
