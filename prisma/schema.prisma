@@ -1,0 +1,160 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum UserRole {
+  attendee
+  organizer
+}
+
+enum EventStatus {
+  draft
+  published
+  cancelled
+}
+
+enum BookingStatus {
+  confirmed
+  pending
+  cancelled
+  refunded
+}
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String   @map("password_hash")
+  role         UserRole @default(attendee)
+  isVerified   Boolean  @default(false) @map("is_verified")
+  avatarUrl    String?  @map("avatar_url")
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  organizedEvents Event[]      @relation("OrganizerEvents")
+  bookings        Booking[]
+  invitations     Invitation[]
+
+  @@map("users")
+}
+
+model Category {
+  id   String @id @default(cuid())
+  name String @unique
+  slug String @unique
+  icon String
+
+  events Event[]
+
+  @@map("categories")
+}
+
+model Event {
+  id          String      @id @default(cuid())
+  organizerId String      @map("organizer_id")
+  categoryId  String      @map("category_id")
+  title       String
+  slug        String      @unique
+  description String
+  highlights  String[]    @default([])
+  city        String
+  country     String
+  venue       String
+  isOnline    Boolean     @default(false) @map("is_online")
+  onlineUrl   String?     @map("online_url")
+  startTime   DateTime    @map("start_time")
+  endTime     DateTime    @map("end_time")
+  coverImage  String      @map("cover_image")
+  gallery     String[]    @default([])
+  isFeatured  Boolean     @default(false) @map("is_featured")
+  status      EventStatus @default(published)
+  createdAt   DateTime    @default(now()) @map("created_at")
+
+  organizer   User         @relation("OrganizerEvents", fields: [organizerId], references: [id], onDelete: Cascade)
+  category    Category     @relation(fields: [categoryId], references: [id], onDelete: Restrict)
+  ticketTiers TicketTier[]
+  bookings    Booking[]
+  invitations Invitation[]
+
+  @@index([city])
+  @@index([categoryId])
+  @@index([status, startTime])
+  @@map("events")
+}
+
+model TicketTier {
+  id            String @id @default(cuid())
+  eventId       String @map("event_id")
+  name          String
+  price         Int
+  currency      String @default("INR")
+  totalQuantity Int    @map("total_quantity")
+  soldQuantity  Int    @default(0) @map("sold_quantity")
+
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tickets Ticket[]
+
+  @@index([eventId])
+  @@map("ticket_tiers")
+}
+
+model Booking {
+  id          String        @id @default(cuid())
+  userId      String        @map("user_id")
+  eventId     String        @map("event_id")
+  totalAmount Int           @map("total_amount")
+  currency    String        @default("INR")
+  status      BookingStatus @default(confirmed)
+  bookingCode String        @unique @map("booking_code")
+  createdAt   DateTime      @default(now()) @map("created_at")
+
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  event   Event    @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  tickets Ticket[]
+
+  @@index([userId])
+  @@index([eventId])
+  @@map("bookings")
+}
+
+model Ticket {
+  id           String  @id @default(cuid())
+  bookingId    String  @map("booking_id")
+  ticketTierId String  @map("ticket_tier_id")
+  attendeeName String  @map("attendee_name")
+  qrCodeValue  String  @unique @map("qr_code_value")
+  checkedIn    Boolean @default(false) @map("checked_in")
+
+  booking    Booking    @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  ticketTier TicketTier @relation(fields: [ticketTierId], references: [id], onDelete: Restrict)
+
+  @@index([bookingId])
+  @@map("tickets")
+}
+
+model Invitation {
+  id            String   @id @default(cuid())
+  eventId       String?  @map("event_id")
+  organizerId   String   @map("organizer_id")
+  templateId    String   @map("template_id")
+  customTitle   String   @map("custom_title")
+  customMessage String   @map("custom_message")
+  eventDateText String?  @map("event_date_text")
+  venueText     String?  @map("venue_text")
+  accentColor   String   @default("#fb6107") @map("accent_color")
+  rsvpEnabled   Boolean  @default(true) @map("rsvp_enabled")
+  rsvpCount     Int      @default(0) @map("rsvp_count")
+  shareSlug     String   @unique @map("share_slug")
+  createdAt     DateTime @default(now()) @map("created_at")
+
+  event     Event? @relation(fields: [eventId], references: [id], onDelete: SetNull)
+  organizer User   @relation(fields: [organizerId], references: [id], onDelete: Cascade)
+
+  @@index([organizerId])
+  @@map("invitations")
+}

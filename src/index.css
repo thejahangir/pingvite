@@ -1,0 +1,43 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif;
+    color: #000000;
+    background-color: #ffffff;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    color: #000000;
+    background-color: #ffffff;
+  }
+}
+
+/* Custom utility for horizontal category bar */
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Countdown to the next event in the hero card */
+@keyframes hero-progress {
+  from {
+    transform: scaleX(0);
+  }
+}
+.hero-progress {
+  animation: hero-progress linear forwards;
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
