@@ -3,83 +3,91 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Calendar, MapPin, Star } from 'lucide-react';
 import type { EventDTO } from '../types/pingvite';
 import { describeEvent } from '../lib/format';
+import { FROM_LIST } from '../lib/navigation';
 import { Underlined } from './BrushStroke';
+import { PingButton } from './PingButton';
 
 const LeadCard: React.FC<{ event: EventDTO; wide: boolean }> = ({ event, wide }) => {
   const { when, where, price } = describeEvent(event);
   return (
-    <Link
-      to={`/events/${event.slug}`}
-      className={`group relative flex min-h-[380px] items-end overflow-hidden rounded-[24px] bg-black shadow-editorial sm:min-h-[440px] ${
-        wide ? 'lg:col-span-5' : 'lg:col-span-3'
-      }`}
-    >
-      <img
-        src={event.coverImage}
-        alt=""
-        loading="lazy"
-        className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
-      />
-      <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
-      <div className="relative w-full p-5 text-white sm:p-8">
-        <span className="inline-block rounded-full bg-white px-3 py-1 text-xs font-bold text-[#5c8001]">
-          {event.category.name}
-        </span>
-        <h3 className="mt-3 max-w-xl text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
-          {event.title}
-        </h3>
-        <p className="mt-2 line-clamp-2 max-w-xl text-sm text-white/90">{event.description}</p>
-        <div className="mt-4 flex flex-col gap-1.5 text-sm font-semibold">
-          <span className="flex items-center gap-2">
-            <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
-            {when}
-          </span>
-          <span className="flex items-center gap-2">
-            <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
-            <span className="line-clamp-1">{where}</span>
-          </span>
-        </div>
-        <div className="mt-5 flex items-center justify-between gap-4">
-          <span className="text-lg font-extrabold">{price}</span>
-          <span className="inline-flex items-center gap-2 rounded-full bg-[#fb6107] px-5 py-2.5 text-sm font-extrabold transition group-hover:bg-[#e15403]">
-            View event
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </span>
-        </div>
-      </div>
-    </Link>
-  );
-};
-
-const CompactCard: React.FC<{ event: EventDTO }> = ({ event }) => {
-  const { when, price } = describeEvent(event);
-  return (
-    <Link
-      to={`/events/${event.slug}`}
-      className="group flex min-h-[128px] flex-auto overflow-hidden rounded-[20px] border border-black/10 bg-white shadow-editorial transition-shadow hover:shadow-editorial-hover"
-    >
-      <div className="relative w-28 shrink-0 overflow-hidden bg-[#F9F8F6] sm:w-40">
+    <div className={`relative flex ${wide ? 'lg:col-span-5' : 'lg:col-span-3'}`}>
+      <Link
+        to={`/events/${event.slug}`}
+        state={FROM_LIST}
+        className={`group relative flex w-full min-h-[380px] items-end overflow-hidden rounded-[24px] bg-black shadow-editorial sm:min-h-[440px]`}
+      >
         <img
           src={event.coverImage}
           alt=""
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
         />
-      </div>
-      <div className="flex min-w-0 flex-1 flex-col justify-center p-4">
-        <span className="text-xs font-bold text-[#5c8001]">{event.category.name}</span>
-        <h3 className="mt-1 line-clamp-2 shrink-0 text-base font-extrabold leading-snug text-black transition group-hover:text-[#fb6107]">
-          {event.title}
-        </h3>
-        <p className="mt-1 truncate text-xs font-medium text-black/65">{when}</p>
-        <div className="mt-1 flex items-center justify-between gap-3 text-xs">
-          <span className="truncate font-medium text-black/65">
-            {event.isOnline ? 'Online' : event.city}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
+        <div className="relative w-full p-5 text-white sm:p-8">
+          <span className="inline-block rounded-full bg-white px-3 py-1 text-xs font-bold text-[#5c8001]">
+            {event.category.name}
           </span>
-          <span className="shrink-0 text-sm font-extrabold text-black">{price}</span>
+          <h3 className="mt-3 max-w-xl text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
+            {event.title}
+          </h3>
+          <p className="mt-2 line-clamp-2 max-w-xl text-sm text-white/90">{event.description}</p>
+          <div className="mt-4 flex flex-col gap-1.5 text-sm font-semibold">
+            <span className="flex items-center gap-2">
+              <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
+              {when}
+            </span>
+            <span className="flex items-center gap-2">
+              <MapPin className="h-4 w-4 shrink-0" aria-hidden="true" />
+              <span className="line-clamp-1">{where}</span>
+            </span>
+          </div>
+          <div className="mt-5 flex items-center justify-between gap-4">
+            <span className="text-lg font-extrabold">{price}</span>
+            <span className="inline-flex items-center gap-2 rounded-full bg-[#fb6107] px-5 py-2.5 text-sm font-extrabold transition group-hover:bg-[#e15403]">
+              View event
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </span>
+          </div>
         </div>
-      </div>
-    </Link>
+      </Link>
+      <PingButton event={event} className="absolute right-5 top-5" />
+    </div>
+  );
+};
+
+const CompactCard: React.FC<{ event: EventDTO }> = ({ event }) => {
+  const { when, price } = describeEvent(event);
+  return (
+    <div className="relative flex flex-auto">
+      <Link
+        to={`/events/${event.slug}`}
+        state={FROM_LIST}
+        className="group flex min-h-[128px] w-full overflow-hidden rounded-[20px] border border-black/10 bg-white shadow-editorial transition-shadow hover:shadow-editorial-hover"
+      >
+        <div className="relative w-28 shrink-0 overflow-hidden bg-[#F9F8F6] sm:w-40">
+          <img
+            src={event.coverImage}
+            alt=""
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
+          />
+        </div>
+        <div className="flex min-w-0 flex-1 flex-col justify-center p-4">
+          <span className="text-xs font-bold text-[#5c8001]">{event.category.name}</span>
+          <h3 className="mt-1 line-clamp-2 shrink-0 text-base font-extrabold leading-snug text-black transition group-hover:text-[#fb6107]">
+            {event.title}
+          </h3>
+          <p className="mt-1 truncate text-xs font-medium text-black/65">{when}</p>
+          <div className="mt-1 flex items-center justify-between gap-3 text-xs">
+            <span className="truncate font-medium text-black/65">
+              {event.isOnline ? 'Online' : event.city}
+            </span>
+            <span className="shrink-0 text-sm font-extrabold text-black">{price}</span>
+          </div>
+        </div>
+      </Link>
+      <PingButton event={event} className="absolute bottom-3 left-3" />
+    </div>
   );
 };
 
@@ -87,20 +95,15 @@ interface FeaturedEventsProps {
   events: EventDTO[];
   /** How many events the "View all" page lists. */
   totalCount: number;
-  onViewAll: () => void;
 }
 
 /** Hand-picked events: one lead story with up to three beside it. */
-export const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
-  events,
-  totalCount,
-  onViewAll,
-}) => {
+export const FeaturedEvents: React.FC<FeaturedEventsProps> = ({ events, totalCount }) => {
   const [lead, ...rest] = events;
   if (!lead) return null;
 
   return (
-    <section aria-labelledby="featured-heading" className="bg-white pt-12">
+    <section aria-labelledby="featured-heading" className="bg-white py-12">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex items-end justify-between gap-4">
           <div>
@@ -117,7 +120,6 @@ export const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
           </div>
           <Link
             to="/explore?featured=1"
-            onClick={onViewAll}
             aria-label={`View all ${totalCount} featured events`}
             className="inline-flex shrink-0 items-center gap-1 py-1 text-sm font-bold text-[#fb6107] hover:underline"
           >

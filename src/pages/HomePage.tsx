@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowRight,
@@ -8,7 +8,6 @@ import {
   Lock,
   SlidersHorizontal,
   Star,
-  TrendingUp,
   Zap,
 } from 'lucide-react';
 import { usePingvite } from '../context/PingviteContext';
@@ -19,11 +18,17 @@ import { Underlined } from '../components/BrushStroke';
 import { FeaturedEvents } from '../components/FeaturedEvents';
 import { HeroBanner } from '../components/HeroBanner';
 import { MobileSearch } from '../components/MobileSearch';
-import { matchesDateFilter, type DateFilter } from '../lib/dateFilter';
-import { getAvailability, getLowestPrice, getSoldShare } from '../lib/format';
+// On hold, see ON HOLD below:
+// import { PlanOuting } from '../components/PlanOuting';
+// import { WeekendTimeline } from '../components/WeekendTimeline';
+import { dateFilterToParam, matchesDateFilter, parseDateFilter } from '../lib/dateFilter';
+import { getAvailability, getLowestPrice } from '../lib/format';
 import type { EventDTO } from '../types/pingvite';
 
 type SortOption = 'date-asc' | 'price-asc' | 'price-desc';
+const parseSort = (value: string | null): SortOption =>
+  value === 'price-asc' || value === 'price-desc' ? value : 'date-asc';
+
 const byStartTime = (a: EventDTO, b: EventDTO) =>
   new Date(a.startTime).getTime() - new Date(b.startTime).getTime();
 
@@ -44,35 +49,34 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
   } = usePingvite();
   const [searchParams, setSearchParams] = useSearchParams();
 
-  const initialCat = searchParams.get('category') || 'all';
-  const [selectedCategory, setSelectedCategory] = useState<string>(initialCat);
-  const [sortBy, setSortBy] = useState<SortOption>('date-asc');
-  const [dateFilter, setDateFilter] = useState<DateFilter>('any');
-  const [freeOnly, setFreeOnly] = useState(false);
-  const [onlineOnly, setOnlineOnly] = useState(false);
-
-  // Kept in the URL so "View all featured" can link to it.
+  // Filters live in the URL, so they survive Back, a reload and a shared link.
+  const selectedCategory = searchParams.get('category') || 'all';
+  const sortBy = parseSort(searchParams.get('sort'));
+  const dateParam = searchParams.get('date');
+  const dateFilter = useMemo(() => parseDateFilter(dateParam), [dateParam]);
   const featuredOnly = searchParams.get('featured') === '1';
-  const toggleFeatured = () => {
-    setSearchParams(
-      (prev) => {
-        if (featuredOnly) prev.delete('featured');
-        else prev.set('featured', '1');
-        return prev;
-      },
-      { replace: true }
-    );
+  const freeOnly = searchParams.get('free') === '1';
+  const onlineOnly = searchParams.get('online') === '1';
+  const visibleCount = Math.max(PAGE_SIZE, Math.floor(Number(searchParams.get('show'))) || 0);
+
+  /** Sets one filter, or clears it with null. A new filter starts from the first page. */
+  const setFilter = (name: string, value: string | null) => {
+    // Read the address bar, not searchParams, so quick clicks in a row all count.
+    const params = new URLSearchParams(window.location.search);
+    if (value === null) params.delete(name);
+    else params.set(name, value);
+    if (name !== 'show') params.delete('show');
+    setSearchParams(params, { replace: true });
   };
 
-  const handleCategoryChange = (slug: string) => {
-    setSelectedCategory(slug);
-    if (slug === 'all') {
-      searchParams.delete('category');
-    } else {
-      searchParams.set('category', slug);
-    }
-    setSearchParams(searchParams, { replace: true });
-  };
+  // City and search are shared with the top bar; changing them also starts from the first page.
+  const cityAndSearch = JSON.stringify([selectedCity, searchQuery]);
+  const lastCityAndSearch = useRef(cityAndSearch);
+  useEffect(() => {
+    if (lastCityAndSearch.current === cityAndSearch) return;
+    lastCityAndSearch.current = cityAndSearch;
+    if (searchParams.has('show')) setFilter('show', null);
+  });
 
   const cityFiltered = useMemo(() => {
     const now = Date.now();
@@ -85,7 +89,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
     });
   }, [events, selectedCity]);
 
-  // The hero, Featured and Trending each show different events.
+  // The hero and Featured show different events.
   const heroEvents = useMemo(() => {
     const now = Date.now();
     return events
@@ -93,6 +97,13 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
       .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured) || byStartTime(a, b))
       .slice(0, 3);
   }, [events]);
+
+  // ON HOLD: used by "Plan my outing".
+  // const citiesWithEvents = useMemo(() => {
+  //   const now = Date.now();
+  //   const upcoming = events.filter((e) => !e.isOnline && new Date(e.endTime).getTime() >= now);
+  //   return [...new Set(upcoming.map((e) => e.city))].sort();
+  // }, [events]);
 
   const liveCityCount = new Set(cityFiltered.filter((e) => !e.isOnline).map((e) => e.city)).size;
   // The chosen city has nothing in person yet, so only online events are left.
@@ -111,17 +122,6 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
     const notInHero = allFeatured.filter((e) => !heroEvents.includes(e));
     return (notInHero.length > 0 ? notInHero : allFeatured).slice(0, FEATURED_ON_HOME);
   }, [allFeatured, heroEvents]);
-
-  // Trending means demand: the largest share of tickets already sold.
-  const trendingEvents = useMemo(
-    () =>
-      cityFiltered
-        .filter((e) => getAvailability(e) !== 'sold-out')
-        .filter((e) => !heroEvents.includes(e) && !featuredEvents.includes(e))
-        .sort((a, b) => getSoldShare(b) - getSoldShare(a))
-        .slice(0, 8),
-    [cityFiltered, heroEvents, featuredEvents]
-  );
 
   const filteredEvents = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -161,17 +161,6 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
     sortBy,
   ]);
 
-  // Changing any filter starts again from the first page.
-  const filterKey = JSON.stringify([
-    selectedCity,
-    selectedCategory,
-    dateFilter,
-    featuredOnly,
-    freeOnly,
-    onlineOnly,
-    searchQuery,
-    sortBy,
-  ]);
   const hasFilters =
     selectedCategory !== 'all' ||
     dateFilter !== 'any' ||
@@ -180,19 +169,9 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
     onlineOnly ||
     searchQuery !== '' ||
     selectedCity !== 'All Cities';
-  const [paging, setPaging] = useState({ key: filterKey, count: PAGE_SIZE });
-  const visibleCount = paging.key === filterKey ? paging.count : PAGE_SIZE;
   const visibleEvents = filteredEvents.slice(0, visibleCount);
 
-  const clearQuickFilters = () => {
-    setDateFilter('any');
-    setFreeOnly(false);
-    setOnlineOnly(false);
-  };
-
   const resetFilters = () => {
-    setSelectedCategory('all');
-    clearQuickFilters();
     setSearchQuery('');
     setSelectedCity('All Cities');
     setSearchParams({}, { replace: true });
@@ -230,6 +209,15 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
               </div>
             </div>
           </div>
+
+          {/* ON HOLD: "Plan my outing", until we decide whether to keep it.
+          <PlanOuting
+            events={cityFiltered}
+            cities={citiesWithEvents}
+            city={selectedCity}
+            onCityChange={setSelectedCity}
+          />
+          */}
         </>
       ) : (
         <section className="border-b border-black/8 bg-[#F9F8F6] py-8">
@@ -254,7 +242,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
           <div className="no-scrollbar -mr-4 flex items-center gap-2 overflow-x-auto pr-4 sm:-mr-6 sm:pr-6 lg:mr-0 lg:flex-wrap lg:pr-0">
             <button
               type="button"
-              onClick={() => handleCategoryChange('all')}
+              onClick={() => setFilter('category', null)}
               className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${
                 selectedCategory === 'all'
                   ? 'bg-[#fb6107] text-white shadow-sm'
@@ -269,7 +257,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
                 <button
                   key={cat.id}
                   type="button"
-                  onClick={() => handleCategoryChange(cat.slug)}
+                  onClick={() => setFilter('category', cat.slug)}
                   className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
                     active
                       ? 'bg-[#5c8001] text-white shadow-sm'
@@ -287,49 +275,14 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
 
       {/* 4. Featured Events */}
       {!exploreMode && !onlineOnlyCity && selectedCategory === 'all' && !searchQuery && (
-        <FeaturedEvents
-          events={featuredEvents}
-          totalCount={allFeatured.length}
-          onViewAll={clearQuickFilters}
-        />
+        <FeaturedEvents events={featuredEvents} totalCount={allFeatured.length} />
       )}
 
-      {/* 4A. Trending Near You (Horizontal Scroll Cards) */}
-      {!exploreMode &&
-        !onlineOnlyCity &&
-        selectedCategory === 'all' &&
-        !searchQuery &&
-        trendingEvents.length > 0 && (
-          <section className="bg-white py-12">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="mb-6 flex items-end justify-between gap-4">
-                <div>
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[#fbb02d]/20 px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-black">
-                    <TrendingUp className="h-3 w-3 text-[#fb6107]" aria-hidden="true" />
-                    Selling quickly
-                  </span>
-                  <h2 className="mt-2 text-2xl font-extrabold tracking-tight text-black sm:text-3xl">
-                    <Underlined>Trending</Underlined> Near{' '}
-                    {selectedCity === 'All Cities' ? 'You' : selectedCity}
-                  </h2>
-                </div>
-                <Link
-                  to="/explore"
-                  className="hidden sm:inline-flex items-center gap-1 text-sm font-bold text-[#fb6107] hover:underline"
-                >
-                  View all
-                  <ArrowRight className="h-4 w-4" />
-                </Link>
-              </div>
-
-              <div className="no-scrollbar flex gap-5 overflow-x-auto pb-4">
-                {trendingEvents.map((ev) => (
-                  <EventCard key={ev.id} event={ev} variant="horizontal" />
-                ))}
-              </div>
-            </div>
-          </section>
-        )}
+      {/* ON HOLD: "Your weekend", until we decide whether to keep it.
+      {!exploreMode && !onlineOnlyCity && selectedCategory === 'all' && !searchQuery && (
+        <WeekendTimeline events={cityFiltered} city={selectedCity} />
+      )}
+      */}
 
       {/* 4B. All Upcoming Events Grid */}
       <section id="upcoming-events" className="scroll-mt-24 bg-[#F9F8F6] py-12">
@@ -374,7 +327,9 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
                 <select
                   aria-label="Sort events"
                   value={sortBy}
-                  onChange={(e) => setSortBy(e.target.value as SortOption)}
+                  onChange={(e) =>
+                    setFilter('sort', e.target.value === 'date-asc' ? null : e.target.value)
+                  }
                   className="rounded-full border border-black/15 bg-white px-3.5 py-2 text-xs font-bold text-black focus:border-[#fb6107] focus:outline-none"
                 >
                   <option value="date-asc">Sort: Soonest First</option>
@@ -390,12 +345,15 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
             aria-label="Filter events"
             className="no-scrollbar -mx-4 mb-7 mt-4 flex items-center gap-2 overflow-x-auto px-4 py-1.5 sm:-mx-6 sm:px-6 lg:mx-0 lg:flex-wrap lg:px-0"
           >
-            <DateFilterChips value={dateFilter} onChange={setDateFilter} />
+            <DateFilterChips
+              value={dateFilter}
+              onChange={(value) => setFilter('date', dateFilterToParam(value))}
+            />
             <span className="mx-1 h-5 w-px shrink-0 bg-black/15" aria-hidden="true" />
             <button
               type="button"
               aria-pressed={featuredOnly}
-              onClick={toggleFeatured}
+              onClick={() => setFilter('featured', featuredOnly ? null : '1')}
               className={chipClass(featuredOnly)}
             >
               <Star className="h-3.5 w-3.5" aria-hidden="true" />
@@ -404,7 +362,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
             <button
               type="button"
               aria-pressed={freeOnly}
-              onClick={() => setFreeOnly((on) => !on)}
+              onClick={() => setFilter('free', freeOnly ? null : '1')}
               className={chipClass(freeOnly)}
             >
               Free
@@ -412,7 +370,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
             <button
               type="button"
               aria-pressed={onlineOnly}
-              onClick={() => setOnlineOnly((on) => !on)}
+              onClick={() => setFilter('online', onlineOnly ? null : '1')}
               className={chipClass(onlineOnly)}
             >
               Online
@@ -478,7 +436,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
             <>
               <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
                 {visibleEvents.map((ev) => (
-                  <EventCard key={ev.id} event={ev} variant="grid" />
+                  <EventCard key={ev.id} event={ev} />
                 ))}
               </div>
               {filteredEvents.length > PAGE_SIZE && (
@@ -489,7 +447,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
                   {visibleEvents.length < filteredEvents.length && (
                     <button
                       type="button"
-                      onClick={() => setPaging({ key: filterKey, count: visibleCount + PAGE_SIZE })}
+                      onClick={() => setFilter('show', String(visibleCount + PAGE_SIZE))}
                       className="rounded-full border border-black/15 bg-white px-6 py-3 text-sm font-bold text-black transition hover:border-[#fb6107] hover:text-[#fb6107]"
                     >
                       Load more events

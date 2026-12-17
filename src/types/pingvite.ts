@@ -115,3 +115,14 @@ export interface CityOption {
   /** Other names people search for, such as Bangalore for Bengaluru. */
   aliases?: string;
 }
+
+/** How many events one shortlist can hold. */
+export const MAX_PING_EVENTS = 3;
+
+/** A shortlist that friends vote on. An event can get a vote from everyone. */
+export interface PingDTO {
+  slug: string;
+  hostName: string;
+  events: EventDTO[];
+  votes: Array<{ name: string; eventIds: string[] }>;
+}

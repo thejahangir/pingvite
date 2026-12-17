@@ -158,3 +158,31 @@ model Invitation {
   @@index([organizerId])
   @@map("invitations")
 }
+
+/// A shortlist of events that friends vote on through a shared link.
+model Ping {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  hostName  String   @map("host_name")
+  eventIds  String[] @map("event_ids")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  votes PingVote[]
+
+  @@map("pings")
+}
+
+model PingVote {
+  id        String   @id @default(cuid())
+  pingId    String   @map("ping_id")
+  /// Random key kept in the voter's browser, so they can change their vote.
+  voterKey  String   @map("voter_key")
+  name      String
+  eventIds  String[] @map("event_ids")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  ping Ping @relation(fields: [pingId], references: [id], onDelete: Cascade)
+
+  @@unique([pingId, voterKey])
+  @@map("ping_votes")
+}

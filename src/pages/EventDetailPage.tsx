@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { Link, useNavigate, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -29,6 +29,7 @@ import { CategoryIcon } from '../components/CategoryIcon';
 export const EventDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
+  const { state } = useLocation();
   const { getEventBySlug, createBooking, user } = usePingvite();
 
   const event = slug ? getEventBySlug(slug) : undefined;
@@ -146,10 +147,16 @@ export const EventDetailPage: React.FC = () => {
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
           <Link
             to="/"
+            onClick={(e) => {
+              // Step back to the list as it was, unless opening a new tab.
+              if (!state?.fromList || e.ctrlKey || e.metaKey || e.shiftKey) return;
+              e.preventDefault();
+              navigate(-1);
+            }}
             className="inline-flex items-center gap-1.5 text-sm font-bold text-black/75 hover:text-[#fb6107]"
           >
             <ArrowLeft className="h-4 w-4" />
-            All Events
+            {state?.fromList ? 'Back to events' : 'All events'}
           </Link>
           <button
             type="button"

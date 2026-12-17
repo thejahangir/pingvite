@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { ArrowRight, Calendar, MapPin } from 'lucide-react';
 import type { EventDTO } from '../types/pingvite';
 import { describeEvent } from '../lib/format';
+import { FROM_LIST } from '../lib/navigation';
 import { BrushStroke } from './BrushStroke';
 import { MobileSearch } from './MobileSearch';
 
@@ -157,6 +158,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ events, eventCount, city
                       <span className="text-lg font-extrabold">{details.price}</span>
                       <Link
                         to={`/events/${event.slug}`}
+                        state={FROM_LIST}
                         className="inline-flex items-center gap-1.5 rounded-full bg-black px-5 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-[#fb6107]"
                       >
                         View event
