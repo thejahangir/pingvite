@@ -187,18 +187,21 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
   // The chosen city has nothing in person yet, so only online events are left.
   const onlineOnlyCity = selectedCity !== 'All Cities' && liveCityCount === 0;
 
-  const allFeatured = useMemo(
-    () =>
-      cityFiltered
-        .filter((e) => e.isFeatured && getAvailability(e) !== 'sold-out')
-        .sort(byStartTime)
-        .slice(0, FEATURED_MAX),
-    [cityFiltered]
-  );
+  // Always FEATURED_MAX picks: events marked featured first, then the soonest other upcoming
+  // events in the city, so the section and "View all" stay full where few are marked.
+  const allFeatured = useMemo(() => {
+    const open = cityFiltered.filter((e) => getAvailability(e) !== 'sold-out').sort(byStartTime);
+    const marked = open.filter((e) => e.isFeatured);
+    const others = open.filter((e) => !e.isFeatured);
+    return [...marked, ...others].slice(0, FEATURED_MAX);
+  }, [cityFiltered]);
 
   const featuredEvents = useMemo(() => {
+    // Prefer events the hero isn't showing, then top up with the hero's own, so the section
+    // keeps its shape (one big card, the rest stacked beside it) instead of one lone card.
     const notInHero = allFeatured.filter((e) => !heroEvents.includes(e));
-    return (notInHero.length > 0 ? notInHero : allFeatured).slice(0, FEATURED_ON_HOME);
+    const inHero = allFeatured.filter((e) => heroEvents.includes(e));
+    return [...notInHero, ...inHero].slice(0, FEATURED_ON_HOME);
   }, [allFeatured, heroEvents]);
 
   const filteredEvents = useMemo(() => {
