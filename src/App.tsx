@@ -22,6 +22,8 @@ const InvitePage = lazyPage(() => import('./pages/InvitePage'), 'InvitePage');
 const MyTicketsPage = lazyPage(() => import('./pages/MyTicketsPage'), 'MyTicketsPage');
 const HostEventPage = lazyPage(() => import('./pages/HostEventPage'), 'HostEventPage');
 const SavedPage = lazyPage(() => import('./pages/SavedPage'), 'SavedPage');
+const DashboardPage = lazyPage(() => import('./pages/DashboardPage'), 'DashboardPage');
+const ProfilePage = lazyPage(() => import('./pages/ProfilePage'), 'ProfilePage');
 const CelebrationPage = lazyPage(() => import('./pages/CelebrationPage'), 'CelebrationPage');
 const InvitationBuilderPage = lazyPage(
   () => import('./pages/InvitationBuilderPage'),
@@ -87,6 +89,8 @@ export function App() {
                     <Route path="/host" element={<HostEventPage />} />
                     <Route path="/invitations" element={<InvitationBuilderPage />} />
                     <Route path="/saved" element={<SavedPage />} />
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/profile" element={<ProfilePage />} />
 
                     {/* Company & Support */}
                     <Route path="/about" element={<AboutPage />} />

@@ -18,13 +18,37 @@ import type {
   UserRole,
 } from '../types/pingvite';
 
-interface UserProfile {
+/** Which reminders and updates the person wants. */
+export interface NotifyPrefs {
+  reminders: boolean;
+  whatsapp: boolean;
+  cityDigest: boolean;
+  rsvpAlerts: boolean;
+}
+
+export const DEFAULT_NOTIFY: NotifyPrefs = {
+  reminders: true,
+  whatsapp: false,
+  cityDigest: true,
+  rsvpAlerts: true,
+};
+
+export interface UserProfile {
   id: string;
   name: string;
   email: string;
   role: UserRole;
   /** A small photo the person picked, kept as a data URL. */
   avatarUrl?: string | null;
+  /** Dialling code, such as "+91", kept apart from the number. */
+  phoneCode?: string;
+  phone?: string;
+  homeCity?: string | null;
+  /** Category slugs the person likes; used for suggestions. */
+  interests?: string[];
+  notify?: NotifyPrefs;
+  /** When this browser first saw the person, for "Member since". */
+  joinedAt?: string;
 }
 
 interface CreateBookingInput {
@@ -118,10 +142,19 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     safeReadLocal<string>(STORAGE_CITY_KEY, 'All Cities')
   );
   const [searchQuery, setSearchQuery] = useState('');
-  const [user, setUserState] = useState<UserProfile>(() => ({
-    ...DEFAULT_USER,
-    ...safeReadLocal<Partial<UserProfile>>(STORAGE_USER_KEY, {}),
-  }));
+  const [user, setUserState] = useState<UserProfile>(() => {
+    const saved = safeReadLocal<Partial<UserProfile>>(STORAGE_USER_KEY, {});
+    const next = { ...DEFAULT_USER, ...saved };
+    if (!saved.joinedAt) {
+      next.joinedAt = new Date().toISOString();
+      try {
+        localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(next));
+      } catch {
+        // Only "Member since" is lost.
+      }
+    }
+    return next;
+  });
   const setUser = (next: UserProfile) => {
     setUserState(next);
     try {

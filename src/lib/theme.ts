@@ -15,9 +15,10 @@ const notify = () => listeners.forEach((l) => l());
 function readChoice(): ThemeChoice {
   try {
     const saved = localStorage.getItem(STORAGE_KEY);
-    return saved === 'light' || saved === 'dark' ? saved : 'system';
+    // Light unless the visitor picked dark, or picked following their device.
+    return saved === 'dark' || saved === 'system' ? saved : 'light';
   } catch {
-    return 'system';
+    return 'light';
   }
 }
 
@@ -73,8 +74,7 @@ const snapshot = () => `${readChoice()}:${resolve(readChoice())}`;
 
 export function setThemeChoice(choice: ThemeChoice) {
   try {
-    if (choice === 'system') localStorage.removeItem(STORAGE_KEY);
-    else localStorage.setItem(STORAGE_KEY, choice);
+    localStorage.setItem(STORAGE_KEY, choice);
   } catch {
     // Without storage the choice lasts until the page closes.
   }
@@ -84,7 +84,7 @@ export function setThemeChoice(choice: ThemeChoice) {
 
 /** The visitor's choice (light, dark or follow the device) and the theme in use now. */
 export function useTheme(): { choice: ThemeChoice; theme: Theme } {
-  const value = useSyncExternalStore(subscribe, snapshot, () => 'system:light');
+  const value = useSyncExternalStore(subscribe, snapshot, () => 'light:light');
   const [choice, theme] = value.split(':') as [ThemeChoice, Theme];
   // Keeps the browser bar colour right on first load.
   useEffect(() => apply(theme), [theme]);

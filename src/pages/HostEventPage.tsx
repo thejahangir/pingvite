@@ -29,6 +29,7 @@ import type { CurrencyCode } from '../types/pingvite';
 import { formatEventDate, formatMoney } from '../lib/format';
 import { CITY_GROUPS } from '../data/cities';
 import { localTimeToIso, REGION_TIMES } from '../lib/timezones';
+import { hostedEventsFor } from '../lib/account';
 
 const PersonalHost = lazy(() =>
   import('../components/celebration/PersonalHost').then((m) => ({ default: m.PersonalHost }))
@@ -115,10 +116,7 @@ export const HostEventPage: React.FC = () => {
   const country = cities.find((c) => c.name === city)?.country ?? 'India';
   const zoneLabel = REGION_TIMES[country]?.label;
 
-  const hostedEvents = useMemo(() => {
-    const mine = events.filter((e) => e.organizerId === user.id || e.organizer.email === user.email);
-    return mine.length > 0 ? mine : events.slice(0, 3);
-  }, [events, user]);
+  const hostedEvents = useMemo(() => hostedEventsFor(events, user).events, [events, user]);
 
   const dashboardMetrics = useMemo(() => {
     let registrations = 0;

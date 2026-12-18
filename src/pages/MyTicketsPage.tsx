@@ -1,4 +1,5 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { Link, useLocation } from 'react-router-dom';
 import { QRCodeSVG } from 'qrcode.react';
 import {
@@ -40,6 +41,19 @@ export const MyTicketsPage: React.FC = () => {
 
   const activeList = tab === 'upcoming' ? upcoming : past;
 
+  // What is being printed: one booking, or one pass in it. Everything else is hidden on paper.
+  const [printing, setPrinting] = useState<{ bookingId: string; ticketId?: string } | null>(null);
+  useEffect(() => {
+    const done = () => setPrinting(null);
+    window.addEventListener('afterprint', done);
+    return () => window.removeEventListener('afterprint', done);
+  }, []);
+  const printOnly = (bookingId: string, ticketId?: string) => {
+    // Hide the others before the print dialog takes its snapshot.
+    flushSync(() => setPrinting({ bookingId, ticketId }));
+    window.print();
+  };
+
   const downloadIcs = (bookingId: string) => {
     const booking = bookings.find((b) => b.id === bookingId);
     if (!booking) return;
@@ -72,7 +86,7 @@ export const MyTicketsPage: React.FC = () => {
 
   return (
     <div className="min-h-screen bg-cream py-10 text-black">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="no-print flex flex-wrap items-end justify-between gap-4">
           <div>
@@ -158,7 +172,9 @@ export const MyTicketsPage: React.FC = () => {
               return (
                 <div
                   key={booking.id}
-                  className="overflow-hidden rounded-[24px] border border-black/10 bg-white shadow-editorial"
+                  className={`print-ticket overflow-hidden rounded-[24px] border border-black/10 bg-white shadow-editorial ${
+                    printing && printing.bookingId !== booking.id ? 'print-hide' : ''
+                  }`}
                 >
                   {/* Top Event Strip */}
                   <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/8 bg-gradient-to-r from-warm via-white to-limewash px-6 py-4">
@@ -192,11 +208,13 @@ export const MyTicketsPage: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => window.print()}
+                        onClick={() => printOnly(booking.id)}
                         className="inline-flex items-center gap-1.5 rounded-full bg-black px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#fb6107]"
                       >
                         <Printer className="h-3.5 w-3.5" />
-                        Print / Save PDF
+                        {booking.tickets.length > 1
+                          ? `Print all ${booking.tickets.length} passes`
+                          : 'Print / Save PDF'}
                       </button>
                     </div>
                   </div>
@@ -206,7 +224,9 @@ export const MyTicketsPage: React.FC = () => {
                     {booking.tickets.map((ticket, idx) => (
                       <div
                         key={ticket.id}
-                        className="grid grid-cols-1 gap-6 p-6 md:grid-cols-12 md:items-center"
+                        className={`print-pass grid grid-cols-1 gap-6 p-6 md:grid-cols-12 md:items-center ${
+                          printing?.ticketId && printing.ticketId !== ticket.id ? 'print-hide' : ''
+                        }`}
                       >
                         {/* Pass Info */}
                         <div className="md:col-span-8 space-y-3">
@@ -214,6 +234,16 @@ export const MyTicketsPage: React.FC = () => {
                             <span className="rounded-full bg-[#fb6107]/10 px-2.5 py-0.5 text-[11px] font-extrabold text-[#fb6107]">
                               Pass {idx + 1} of {booking.tickets.length} · {ticket.tierName}
                             </span>
+                            {booking.tickets.length > 1 && (
+                              <button
+                                type="button"
+                                onClick={() => printOnly(booking.id, ticket.id)}
+                                aria-label={`Print pass ${idx + 1} only`}
+                                className="no-print ml-auto inline-flex items-center gap-1 rounded-full border border-black/12 px-2.5 py-0.5 text-[11px] font-bold text-black/70 hover:border-[#fb6107] hover:text-[#fb6107]"
+                              >
+                                <Printer className="h-3 w-3" /> Print this pass
+                              </button>
+                            )}
                             {ticket.checkedIn && (
                               <span className="rounded-full bg-black/10 px-2.5 py-0.5 text-[11px] font-bold text-black/70">
                                 Checked In
@@ -226,7 +256,7 @@ export const MyTicketsPage: React.FC = () => {
                             className="group inline-flex items-center gap-2 text-xl font-extrabold text-black hover:text-[#fb6107]"
                           >
                             {booking.event.title}
-                            <ExternalLink className="h-4 w-4 opacity-40 group-hover:opacity-100" />
+                            <ExternalLink className="no-print h-4 w-4 opacity-40 group-hover:opacity-100" />
                           </Link>
 
                           <div className="grid grid-cols-1 gap-2.5 text-sm sm:grid-cols-2">
@@ -238,7 +268,7 @@ export const MyTicketsPage: React.FC = () => {
                             </div>
                             <div className="flex items-center gap-2 text-black/75">
                               <MapPin className="h-4 w-4 shrink-0 text-olive" />
-                              <span className="truncate font-semibold">
+                              <span className="truncate font-semibold print:whitespace-normal">
                                 {booking.event.venue}, {booking.event.city}
                               </span>
                             </div>

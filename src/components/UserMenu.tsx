@@ -22,7 +22,7 @@ const Count: React.FC<{ n: number; tone?: 'yellow' | 'plain' }> = ({ n, tone = '
   ) : null;
 
 /** The avatar button in the header, with the person's pages, saved events and theme. */
-export const UserMenu: React.FC<{ onEditProfile: () => void }> = ({ onEditProfile }) => {
+export const UserMenu: React.FC = () => {
   const { user, bookings } = usePingvite();
   const savedCount = savedEvents.use().length;
   const [open, setOpen] = useState(false);
@@ -81,21 +81,14 @@ export const UserMenu: React.FC<{ onEditProfile: () => void }> = ({ onEditProfil
           </div>
 
           <nav aria-label="Your account" className="border-t border-black/10 pt-1.5">
-            <Link to="/host#dashboard" onClick={close} className={itemClass}>
+            <Link to="/dashboard" onClick={close} className={itemClass}>
               <LayoutDashboard className="h-4 w-4 text-black/55" aria-hidden="true" />
               My Dashboard
             </Link>
-            <button
-              type="button"
-              onClick={() => {
-                setOpen(false);
-                onEditProfile();
-              }}
-              className={itemClass}
-            >
+            <Link to="/profile" onClick={close} className={itemClass}>
               <UserRound className="h-4 w-4 text-black/55" aria-hidden="true" />
               My Profile
-            </button>
+            </Link>
             <Link to="/my-tickets" onClick={close} className={itemClass}>
               <Ticket className="h-4 w-4 text-black/55" aria-hidden="true" />
               My Tickets

@@ -242,7 +242,14 @@ dialog.motion-dialog[open]::backdrop {
 }
 
 @media print {
-  .no-print {
+  .no-print,
+  .print-hide {
     display: none !important;
+  }
+  /* Keep a pass on one sheet, and drop the screen shadows. */
+  .print-ticket,
+  .print-pass {
+    break-inside: avoid;
+    box-shadow: none !important;
   }
 }
