@@ -20,7 +20,7 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import { usePingvite } from '../context/PingviteContext';
+import { usePingvite, useUser } from '../context/PingviteContext';
 import { Underlined } from '../components/BrushStroke';
 import { CoverPicker, useCoverUpload } from '../components/CoverPicker';
 import { Select } from '../components/Select';
@@ -43,7 +43,8 @@ interface DraftTier {
 }
 
 export const HostEventPage: React.FC = () => {
-  const { categories, cities, events, createEvent, user, selectedCity } = usePingvite();
+  const { categories, cities, events, createEvent, selectedCity } = usePingvite();
+  const user = useUser();
   const startCity =
     cities.find((c) => c.name === selectedCity && c.name !== 'All Cities') ??
     cities.find((c) => c.name === 'Bengaluru')!;

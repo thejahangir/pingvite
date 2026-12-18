@@ -48,7 +48,8 @@ export const session = {
 export class AdminError extends Error {
   constructor(
     message: string,
-    public status: number
+    public status: number,
+    public field?: string
   ) {
     super(message);
   }
@@ -62,6 +63,27 @@ export async function signIn(password: string) {
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) throw new AdminError(data.error ?? 'Could not sign in.', res.status);
+  session.set(data as Session);
+}
+
+/**
+ * Changes the admin password. Other devices are signed out; this one keeps
+ * going with the new token the server sends back.
+ */
+export async function changePassword(current: string, next: string) {
+  const s = readSession();
+  const res = await fetch('/api/admin/password', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...(s ? { Authorization: `Bearer ${s.token}` } : {}),
+    },
+    body: JSON.stringify({ current, next }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 401) session.set(null);
+  if (!res.ok)
+    throw new AdminError(data.error ?? 'Could not change the password.', res.status, data.field);
   session.set(data as Session);
 }
 

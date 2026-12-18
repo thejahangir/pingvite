@@ -3,17 +3,21 @@ import { Prisma, type PrismaClient } from '@prisma/client';
 import { getPrisma } from '../_lib/prisma.js';
 import { storageConfigured } from '../_lib/storage.js';
 import {
-  adminConfigured,
+  ADMIN_PASSWORD_MIN,
+  adminKey,
+  type AdminKey,
   change,
   checkPassword,
   isAdmin,
   newAdminToken,
+  saveAdminPassword,
   num,
   parseRange,
   TZ,
   vercelConfigured,
   vercelQuery,
 } from '../_lib/admin.js';
+import { clearFailures, lockedOut, noteFailure } from '../_lib/auth.js';
 
 type Range = ReturnType<typeof parseRange>;
 type Handler = (ctx: {
@@ -21,6 +25,7 @@ type Handler = (ctx: {
   res: VercelResponse;
   prisma: PrismaClient;
   range: Range;
+  admin: AdminKey;
 }) => Promise<unknown>;
 
 /**
@@ -31,21 +36,28 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const op = typeof req.query.slug === 'string' ? req.query.slug : '';
   res.setHeader('Cache-Control', 'no-store');
 
-  if (op === 'login') return login(req, res);
-  if (!adminConfigured()) {
+  const prisma = getPrisma();
+  let admin: AdminKey | null;
+  try {
+    admin = await adminKey(prisma);
+  } catch (err) {
+    console.error('admin password lookup failed', err);
+    return res.status(503).json({ error: 'The database could not be reached. Try again.' });
+  }
+  if (!admin) {
     return res
       .status(503)
       .json({ error: 'Admin is not set up. Add ADMIN_PASSWORD to the server.' });
   }
-  if (!isAdmin(req)) return res.status(401).json({ error: 'Please sign in again.' });
+  if (op === 'login') return login(req, res, admin);
+  if (!isAdmin(req, admin)) return res.status(401).json({ error: 'Please sign in again.' });
 
   const route = ROUTES[`${req.method} ${op}`];
   if (!route) return res.status(404).json({ error: 'Not found' });
-  const prisma = getPrisma();
   if (!prisma) return res.status(503).json({ error: 'The database is not configured.' });
 
   try {
-    const data = await route({ req, res, prisma, range: parseRange(req.query.range) });
+    const data = await route({ req, res, prisma, admin, range: parseRange(req.query.range) });
     if (!res.headersSent) res.status(200).json(data);
   } catch (err) {
     console.error(`admin ${op} failed`, err);
@@ -54,20 +66,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 }
 
-async function login(req: VercelRequest, res: VercelResponse) {
+/** Wrong passwords from one address are limited, for sign-in and for changing it. */
+const guessKey = (req: VercelRequest) =>
+  `admin:${String(req.headers['x-forwarded-for'] ?? '')
+    .split(',')[0]
+    .trim()}`;
+const TOO_MANY = 'Too many tries. Please wait 15 minutes and try again.';
+const slowDown = () => new Promise((r) => setTimeout(r, 800));
+
+async function login(req: VercelRequest, res: VercelResponse, admin: AdminKey) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
-  if (!adminConfigured()) {
-    return res
-      .status(503)
-      .json({ error: 'Admin is not set up. Add ADMIN_PASSWORD to the server.' });
-  }
+  const key = guessKey(req);
+  if (lockedOut(key)) return res.status(429).json({ error: TOO_MANY });
   const password = (req.body as { password?: unknown } | undefined)?.password;
-  if (!checkPassword(password)) {
-    // Slow down guessing.
-    await new Promise((r) => setTimeout(r, 800));
+  if (!(await checkPassword(admin, password))) {
+    noteFailure(key);
+    await slowDown();
     return res.status(401).json({ error: 'That password is not right.' });
   }
-  return res.status(200).json(newAdminToken());
+  clearFailures(key);
+  return res.status(200).json(newAdminToken(admin));
 }
 
 /* ---------- SQL helpers ---------- */
@@ -1156,7 +1174,7 @@ const deleteAnnouncement: Handler = async ({ req, res, prisma }) => {
 
 /* ---------- Settings ---------- */
 
-const settings: Handler = async ({ prisma }) => {
+const settings: Handler = async ({ prisma, admin }) => {
   const [events, oldest] = await Promise.all([
     prisma.analyticsEvent.count(),
     prisma.analyticsEvent.findFirst({ orderBy: { createdAt: 'asc' }, select: { createdAt: true } }),
@@ -1172,7 +1190,14 @@ const settings: Handler = async ({ prisma }) => {
         set: set('SUPABASE_SERVICE_ROLE_KEY'),
         purpose: 'Photo uploads',
       },
-      { key: 'ADMIN_PASSWORD', set: set('ADMIN_PASSWORD'), purpose: 'Signing in here' },
+      {
+        key: 'ADMIN_PASSWORD',
+        set: set('ADMIN_PASSWORD'),
+        purpose:
+          admin.source === 'saved'
+            ? 'Not in use: a password set from this page is'
+            : 'Signing in here, until you set a password on this page',
+      },
       { key: 'VERCEL_TOKEN', set: set('VERCEL_TOKEN'), purpose: 'Vercel Web Analytics numbers' },
       {
         key: 'VERCEL_PROJECT_ID',
@@ -1186,7 +1211,44 @@ const settings: Handler = async ({ prisma }) => {
       },
     ],
     analytics: { events, oldest: oldest?.createdAt ?? null },
+    password: { source: admin.source },
   };
+};
+
+/** Saves a new admin password. Every other device is signed out; this one gets a new token. */
+const changePassword: Handler = async ({ req, res, prisma, admin }) => {
+  const body = (req.body ?? {}) as { current?: unknown; next?: unknown };
+  const next = typeof body.next === 'string' ? body.next : '';
+  const key = guessKey(req);
+  if (lockedOut(key)) return res.status(429).json({ error: TOO_MANY });
+  if (!(await checkPassword(admin, body.current))) {
+    noteFailure(key);
+    await slowDown();
+    return res.status(400).json({ error: 'Your current password is not right.', field: 'current' });
+  }
+  clearFailures(key);
+  if (next.length < ADMIN_PASSWORD_MIN || next.length > 200) {
+    return res.status(400).json({
+      error: `Use at least ${ADMIN_PASSWORD_MIN} characters.`,
+      field: 'next',
+    });
+  }
+  if (next === body.current) {
+    return res
+      .status(400)
+      .json({ error: 'The new password is the same as the current one.', field: 'next' });
+  }
+  try {
+    return newAdminToken(await saveAdminPassword(prisma, next));
+  } catch (err) {
+    if (err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2021') {
+      return res.status(503).json({
+        error:
+          'The database needs an update first (migration 0006_app_settings). Your password has not changed.',
+      });
+    }
+    throw err;
+  }
 };
 
 const purge: Handler = async ({ req, res, prisma }) => {
@@ -1218,4 +1280,5 @@ const ROUTES: Record<string, Handler> = {
   'DELETE announcements': deleteAnnouncement,
   'GET settings': settings,
   'POST purge': purge,
+  'POST password': changePassword,
 };

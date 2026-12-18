@@ -16,7 +16,7 @@ import {
   TrendingUp,
   UserRound,
 } from 'lucide-react';
-import { usePingvite } from '../context/PingviteContext';
+import { usePingvite, useUser } from '../context/PingviteContext';
 import { UserAvatar } from '../components/UserAvatar';
 import { EventCard } from '../components/EventCard';
 import { Underlined } from '../components/BrushStroke';
@@ -67,7 +67,8 @@ const SectionHead: React.FC<{
 );
 
 export const DashboardPage: React.FC = () => {
-  const { user, bookings, events, categories, selectedCity } = usePingvite();
+  const { bookings, events, categories, selectedCity } = usePingvite();
+  const user = useUser();
   const savedSlugs = savedEvents.use();
   const celebrations = hostedCelebrations.use();
   const now = Date.now();
@@ -585,7 +586,7 @@ const Celebrations: React.FC<{
                     ) : q.isError ? (
                       <span className="text-[11px] text-black/45">Replies</span>
                     ) : (
-                      <span className="block h-8 w-12 animate-pulse rounded-lg bg-black/[0.06]" />
+                      <span className="skeleton block h-8 w-12 rounded-lg" aria-hidden="true" />
                     )}
                   </span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-black/30 transition group-hover:translate-x-0.5 group-hover:text-[#e15403]" />

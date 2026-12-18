@@ -215,6 +215,68 @@ dialog.motion-dialog[open]::backdrop {
   }
 }
 
+/* ---------- Loading skeletons ----------
+   A soft block where content will appear, with a light sweeping across.
+   .skeleton on page surfaces; .skeleton-dark on the dark hero. */
+@layer components {
+  .skeleton,
+  .skeleton-dark {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+  }
+  .skeleton {
+    background-color: rgb(var(--c-black) / 0.07);
+  }
+  .skeleton-dark {
+    background-color: rgb(255 255 255 / 0.1);
+  }
+  .skeleton::after,
+  .skeleton-dark::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent,
+      var(--skeleton-shine, rgb(255 255 255 / 0.55)) 50%,
+      transparent
+    );
+    animation: skeleton-shine 1.6s ease-in-out infinite;
+  }
+  .skeleton-dark,
+  html.dark .skeleton {
+    --skeleton-shine: rgb(255 255 255 / 0.07);
+  }
+  /* Waits a moment before showing, so quick loads do not flicker. */
+  .skeleton-wait {
+    animation: skeleton-in 0.3s ease 0.2s both;
+  }
+}
+
+@keyframes skeleton-shine {
+  to {
+    transform: translateX(100%);
+  }
+}
+@keyframes skeleton-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton::after,
+  .skeleton-dark::after {
+    animation: none;
+    opacity: 0;
+  }
+  .skeleton-wait {
+    animation: none;
+  }
+}
+
 /* Custom utility for horizontal category bar */
 .no-scrollbar::-webkit-scrollbar {
   display: none;

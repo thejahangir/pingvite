@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useSearchParams } from 'react-router-dom';
 import {
   AlertTriangle,
   ArrowDownRight,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { Sparkline } from './charts';
 import { fmtPct } from './format';
+import { AdminBodySkeleton } from './Skeletons';
 
 export const RANGE_OPTIONS = [
   { value: '7d', label: '7 days' },
@@ -285,18 +286,9 @@ export const Loadable: React.FC<{
   isFetching?: boolean;
   children: () => React.ReactNode;
 }> = ({ isPending, error, isFetching, children }) => {
-  if (isPending) {
-    return (
-      <div className="space-y-4" aria-busy="true">
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          {[0, 1, 2, 3].map((i) => (
-            <div key={i} className="h-32 animate-pulse rounded-[20px] bg-black/[0.05]" />
-          ))}
-        </div>
-        <div className="h-72 animate-pulse rounded-[20px] bg-black/[0.05]" />
-      </div>
-    );
-  }
+  const { pathname } = useLocation();
+  // Shaped like the page: tiles and charts, a table, a list or cards.
+  if (isPending) return <AdminBodySkeleton pathname={pathname} />;
   if (error) {
     return (
       <div

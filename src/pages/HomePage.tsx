@@ -1,12 +1,10 @@
 import React, { useEffect, useMemo, useRef } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import {
-  ArrowRight,
   BadgeCheck,
   LayoutGrid,
   Map as MapIcon,
   Calendar,
-  CheckCircle2,
   Lock,
   SlidersHorizontal,
   Star,
@@ -20,6 +18,9 @@ import { Underlined } from '../components/BrushStroke';
 import { FeaturedEvents } from '../components/FeaturedEvents';
 import { CityMap, type MapWindow } from '../components/CityMap';
 import { HeroBanner } from '../components/HeroBanner';
+import { CreatePlansBanner } from '../components/CreatePlansBanner';
+import { CategoryRail } from '../components/CategoryTiles';
+import { EventGridSkeleton } from '../components/Skeleton';
 import { MobileSearch } from '../components/MobileSearch';
 import { FilterSheet, SORTS } from '../components/FilterSheet';
 import { RecentlyViewed } from '../components/RecentlyViewed';
@@ -162,6 +163,13 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
   }, [events, cityFiltered, selectedCity]);
   const heroEvents = heroPlan.events;
 
+  // Upcoming events in each category for the chosen city, for the category grid on phones.
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const e of cityFiltered) counts[e.category.slug] = (counts[e.category.slug] ?? 0) + 1;
+    return counts;
+  }, [cityFiltered]);
+
   // ON HOLD: used by "Plan my outing".
   // const citiesWithEvents = useMemo(() => {
   //   const now = Date.now();
@@ -238,7 +246,8 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
   /** Clears what the phone filter sheet sets, keeping the city, category and search. */
   const clearSheetFilters = () => {
     const params = new URLSearchParams(window.location.search);
-    for (const name of ['date', 'featured', 'free', 'online', 'sort', 'show']) params.delete(name);
+    for (const name of ['category', 'date', 'featured', 'free', 'online', 'sort', 'show'])
+      params.delete(name);
     setSearchParams(params, { replace: true });
   };
 
@@ -289,12 +298,13 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
             }
             eventCount={cityFiltered.length}
             cityCount={liveCityCount}
+            loading={isLoadingEvents}
           />
 
           <RecentlyViewed events={events} />
 
-          {/* 2. Compact Trust Strip */}
-          <div className="border-b border-black/8 bg-limewash">
+          {/* 2. Compact Trust Strip (desktop only) */}
+          <div className="hidden border-b border-black/8 bg-limewash lg:block">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
               <div className="flex flex-wrap items-center gap-6 text-xs font-bold text-black sm:text-sm">
                 <span className="inline-flex items-center gap-2">
@@ -379,8 +389,15 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
         />
       ) : (
         <>
-          {/* 3. Interactive Category Filter Bar */}
-          <section className="sticky top-[61px] z-30 border-b border-black/8 bg-white/95 backdrop-blur-md">
+          {/* 3. Categories: tiles on phones and tablets, a sticky chip row on desktop */}
+          <CategoryRail
+            categories={categories}
+            selected={selectedCategory}
+            onSelect={(slug) => setFilter('category', slug)}
+            counts={categoryCounts}
+            total={cityFiltered.length}
+          />
+          <section className="sticky top-[61px] z-30 hidden border-b border-black/8 bg-white/95 backdrop-blur-md lg:block">
             <div className="mx-auto max-w-7xl px-4 py-3.5 sm:px-6 lg:px-8">
               <div className="no-scrollbar -mr-4 flex items-center gap-2 overflow-x-auto pr-4 sm:-mr-6 sm:pr-6 lg:mr-0 lg:flex-wrap lg:pr-0">
                 <button
@@ -422,6 +439,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
               events={featuredEvents}
               totalCount={allFeatured.length}
               stories={allFeatured}
+              loading={isLoadingEvents}
             />
           )}
 
@@ -527,6 +545,8 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
                 freeOnly={freeOnly}
                 onlineOnly={onlineOnly}
                 sortBy={sortBy}
+                categories={categories}
+                selectedCategory={selectedCategory}
                 resultCount={filteredEvents.length}
                 setFilter={setFilter}
                 onDateChange={(value) => setFilter('date', dateFilterToParam(value))}
@@ -574,15 +594,8 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
                 </div>
               )}
 
-              {isLoadingEvents && filteredEvents.length === 0 ? (
-                <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-                  {Array.from({ length: 4 }).map((_, i) => (
-                    <div
-                      key={i}
-                      className="h-80 animate-pulse rounded-[22px] border border-black/5 bg-white"
-                    />
-                  ))}
-                </div>
+              {isLoadingEvents ? (
+                <EventGridSkeleton />
               ) : filteredEvents.length === 0 ? (
                 <div className="rounded-[24px] border border-black/10 bg-white p-12 text-center shadow-editorial">
                   <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-[#f3de2c]/30 text-[#fb6107]">
@@ -639,97 +652,8 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
             </div>
           </section>
 
-          {/* 5. Organizer Promo Banner */}
-          <section className="bg-white py-16">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="relative overflow-hidden rounded-[28px] border border-black/10 bg-gradient-to-br from-warm via-warm to-limewash p-8 shadow-editorial sm:p-12">
-                <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
-                  <div className="lg:col-span-7">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7cb518]/15 px-3 py-1 text-xs font-extrabold text-olive">
-                      <CheckCircle2 className="h-3.5 w-3.5 text-[#7cb518]" />
-                      Pingvite For Organizers
-                    </span>
-                    <h2 className="mt-4 text-3xl font-extrabold tracking-tight text-black sm:text-4xl">
-                      Launch tickets & custom invitations in under 5 minutes.
-                    </h2>
-                    <p className="mt-3 max-w-xl text-base leading-relaxed text-black/75">
-                      Whether it&apos;s an intimate 25-seat supper club in Mumbai or a 500-person
-                      summit in Dubai, Pingvite gives you multi-tier ticketing, live QR check-in,
-                      and a built-in invitation studio—all in one sunlit workspace.
-                    </p>
-
-                    <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-                      {[
-                        { title: 'Zero Setup Hassle', desc: 'Publish in minutes in INR or AED' },
-                        { title: 'Invitation Studio', desc: 'Ready templates & live RSVP links' },
-                        { title: 'Instant QR Passes', desc: 'Real-time sales & attendee check-in' },
-                      ].map((item) => (
-                        <div
-                          key={item.title}
-                          className="rounded-2xl border border-black/8 bg-white/90 p-3.5"
-                        >
-                          <div className="text-sm font-extrabold text-black">{item.title}</div>
-                          <div className="mt-0.5 text-xs text-black/65">{item.desc}</div>
-                        </div>
-                      ))}
-                    </div>
-
-                    <div className="mt-8 flex flex-wrap items-center gap-3.5">
-                      <Link
-                        to="/host"
-                        className="inline-flex items-center gap-2 rounded-full bg-[#fb6107] px-7 py-3.5 text-sm font-extrabold text-snow shadow-md transition hover:bg-[#e15403]"
-                      >
-                        Get Started For Free
-                        <ArrowRight className="h-4 w-4" />
-                      </Link>
-                      <Link
-                        to="/invitations"
-                        className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-6 py-3.5 text-sm font-bold text-black transition hover:border-[#fb6107]"
-                      >
-                        Explore Invitation Templates
-                      </Link>
-                    </div>
-                  </div>
-
-                  {/* Right Visual Card */}
-                  <div className="lg:col-span-5">
-                    <div className="rounded-[24px] border border-black/10 bg-white p-6 shadow-editorial">
-                      <div className="flex items-center justify-between">
-                        <span className="rounded-full bg-[#f3de2c] px-3 py-1 text-[11px] font-extrabold text-ink">
-                          All-In-One Toolkit
-                        </span>
-                        <span className="text-xs font-bold text-olive">Live Preview</span>
-                      </div>
-                      <div className="mt-5 space-y-3">
-                        <div className="flex items-center justify-between rounded-2xl bg-cream p-3.5">
-                          <div>
-                            <div className="text-xs font-bold text-black/55">Ticket Sales</div>
-                            <div className="text-lg font-extrabold text-black">
-                              ₹1,48,200 · 184 sold
-                            </div>
-                          </div>
-                          <span className="rounded-full bg-[#7cb518]/15 px-2.5 py-1 text-xs font-extrabold text-olive">
-                            +24% today
-                          </span>
-                        </div>
-                        <div className="rounded-2xl border-2 border-dashed border-[#fb6107]/40 bg-warm p-4">
-                          <div className="text-xs font-extrabold uppercase tracking-wider text-[#fb6107]">
-                            Built-In Invitation Card
-                          </div>
-                          <div className="mt-1 text-base font-extrabold text-black">
-                            Golden Hour Courtyard Jazz
-                          </div>
-                          <div className="mt-1 text-xs text-black/65">
-                            48 confirmed RSVPs · Shareable link ready
-                          </div>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </section>
+          {/* 5. Make your own plans: an invite or a ticketed event */}
+          <CreatePlansBanner />
         </>
       )}
     </div>

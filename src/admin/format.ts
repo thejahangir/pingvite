@@ -86,6 +86,7 @@ export const FEATURE_LABELS: Record<string, { label: string; area: string }> = {
   celebration_rsvp: { label: 'Reply to a celebration', area: 'Celebrations' },
   theme_change: { label: 'Change theme', area: 'Account' },
   profile_update: { label: 'Update profile', area: 'Account' },
+  sign_up: { label: 'Create an account', area: 'Account' },
 };
 
 export const featureLabel = (name: string) =>

@@ -1,6 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, MapPin, Menu, X } from 'lucide-react';
+import { ChevronDown, LogIn, MapPin, Menu, X } from 'lucide-react';
 import { CityMenu } from './CityMenu';
 import { SearchBox } from './SearchBox';
 import { UserMenu } from './UserMenu';
@@ -8,8 +8,32 @@ import { PingviteLogo } from './PingviteLogo';
 import { usePingvite } from '../context/PingviteContext';
 import { usePresence } from '../lib/motion';
 
+/** Where to come back to after signing in. */
+export const loginHref = (path: string) =>
+  path === '/' || path.startsWith('/login') ? '/login' : `/login?next=${encodeURIComponent(path)}`;
+
+/** The avatar menu when signed in; a Sign in button when not. */
+const AccountControl: React.FC = () => {
+  const { user, authStatus } = usePingvite();
+  const { pathname, search } = useLocation();
+  if (user) return <UserMenu />;
+  if (authStatus === 'loading') {
+    return <span className="skeleton h-10 w-10 rounded-full" aria-hidden="true" />;
+  }
+  return (
+    <Link
+      to={loginHref(pathname + search)}
+      aria-label="Sign in or create an account"
+      className="inline-flex h-10 min-w-10 items-center justify-center gap-2 rounded-full bg-[#fb6107] px-2.5 text-sm font-extrabold text-snow shadow-sm transition hover:bg-[#e15403] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#fb6107] focus-visible:ring-offset-2 sm:px-4"
+    >
+      <LogIn className="h-4 w-4" aria-hidden="true" />
+      <span className="hidden sm:inline">Sign in</span>
+    </Link>
+  );
+};
+
 export const Navbar: React.FC = () => {
-  const { events, selectedCity, setSelectedCity } = usePingvite();
+  const { events, selectedCity, setSelectedCity, user, authStatus } = usePingvite();
   const [cityOpen, setCityOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -90,7 +114,7 @@ export const Navbar: React.FC = () => {
               </NavLink>
             </nav>
 
-            <UserMenu />
+            <AccountControl />
 
             <button
               type="button"
@@ -138,6 +162,15 @@ export const Navbar: React.FC = () => {
                 >
                   Invitation Builder
                 </Link>
+                {!user && authStatus !== 'loading' && (
+                  <Link
+                    to={loginHref(location.pathname + location.search)}
+                    onClick={() => setMobileOpen(false)}
+                    className="mt-2 rounded-xl bg-cream px-3 py-2.5 text-sm font-extrabold text-black hover:bg-warm"
+                  >
+                    Sign in or create an account
+                  </Link>
+                )}
               </div>
             </div>
           </div>

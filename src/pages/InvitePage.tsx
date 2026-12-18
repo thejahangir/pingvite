@@ -6,6 +6,7 @@ import { INVITATION_TEMPLATES } from '../data/seedData';
 import { usePingvite } from '../context/PingviteContext';
 import { InvitationCard } from '../components/InvitationCard';
 import type { InvitationDTO } from '../types/pingvite';
+import { Loading, Sk } from '../components/Skeleton';
 
 const rsvpKey = (slug: string) => `pingvite_rsvp_${slug}`;
 
@@ -45,9 +46,9 @@ export const InvitePage: React.FC = () => {
 
   if (isPending && !invitation) {
     return (
-      <div className="min-h-[70vh] bg-cream px-4 py-10 sm:py-14">
-        <div className="mx-auto h-[460px] max-w-2xl animate-pulse rounded-[28px] bg-white" />
-      </div>
+      <Loading label="Opening the invitation…" className="min-h-[70vh] bg-cream px-4 py-10 sm:py-14">
+        <Sk className="mx-auto h-[460px] max-w-2xl rounded-[28px]" />
+      </Loading>
     );
   }
 

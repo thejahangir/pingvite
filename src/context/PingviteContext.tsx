@@ -1,10 +1,9 @@
-import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
 import {
   CATEGORIES,
   CITIES,
   INVITATION_TEMPLATES,
   ORGANIZERS,
-  SEED_BOOKINGS,
   SEED_EVENTS,
   SEED_INVITATIONS,
 } from '../data/seedData';
@@ -48,8 +47,36 @@ export interface UserProfile {
   /** Category slugs the person likes; used for suggestions. */
   interests?: string[];
   notify?: NotifyPrefs;
-  /** When this browser first saw the person, for "Member since". */
+  /** When the account was created, for "Member since". */
   joinedAt?: string;
+}
+
+/** The account as the server knows it. */
+export interface Account {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  avatarUrl: string | null;
+  createdAt: string;
+}
+
+export type AuthStatus = 'loading' | 'signed-in' | 'signed-out';
+
+/** Profile details kept on this device, per account. */
+type ProfileExtras = Pick<
+  UserProfile,
+  'avatarUrl' | 'phoneCode' | 'phone' | 'homeCity' | 'interests' | 'notify'
+>;
+
+/** An error from sign-in or registration, with the field it is about. */
+export class AuthError extends Error {
+  constructor(
+    message: string,
+    readonly field?: 'name' | 'email' | 'password'
+  ) {
+    super(message);
+  }
 }
 
 interface CreateBookingInput {
@@ -101,8 +128,14 @@ interface PingviteContextValue {
   setSelectedCity: (city: string) => void;
   searchQuery: string;
   setSearchQuery: (q: string) => void;
-  user: UserProfile;
-  setUser: (user: UserProfile) => void;
+  /** The signed-in person, or null. */
+  user: UserProfile | null;
+  authStatus: AuthStatus;
+  /** Saves profile changes; the name is saved to the account. */
+  setUser: (user: UserProfile) => Promise<void>;
+  signIn: (email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string) => Promise<void>;
+  signOut: () => Promise<void>;
   isLoadingEvents: boolean;
   apiMode: 'postgres' | 'fallback';
   createBooking: (input: CreateBookingInput) => Promise<BookingDTO>;
@@ -113,18 +146,49 @@ interface PingviteContextValue {
 }
 
 const STORAGE_EVENTS_KEY = 'pingvite_custom_events_v1';
-const STORAGE_BOOKINGS_KEY = 'pingvite_bookings_v1';
 const STORAGE_INVITATIONS_KEY = 'pingvite_invitations_v1';
 const STORAGE_CITY_KEY = 'pingvite_selected_city_v1';
-const STORAGE_USER_KEY = 'pingvite_user_v1';
+/** The profile from before accounts existed; its details move to the first account. */
+const LEGACY_USER_KEY = 'pingvite_user_v1';
+const profileKey = (accountId: string) => `pingvite_profile_${accountId}`;
 
-const DEFAULT_USER: UserProfile = {
-  id: 'usr-demo-attendee',
-  name: 'Jahangir',
-  email: 'aarav@pingvite.in',
-  role: 'organizer',
-  avatarUrl: null,
-};
+const EXTRA_KEYS = ['avatarUrl', 'phoneCode', 'phone', 'homeCity', 'interests', 'notify'] as const;
+const pickExtras = (from: Partial<UserProfile>): ProfileExtras =>
+  Object.fromEntries(EXTRA_KEYS.filter((k) => from[k] !== undefined).map((k) => [k, from[k]]));
+
+function readExtras(accountId: string): ProfileExtras {
+  const own = safeReadLocal<ProfileExtras | null>(profileKey(accountId), null);
+  if (own) return own;
+  // First sign-in on this device: carry over what was filled in before.
+  const legacy = pickExtras(safeReadLocal<Partial<UserProfile>>(LEGACY_USER_KEY, {}));
+  writeExtras(accountId, legacy);
+  return legacy;
+}
+
+function writeExtras(accountId: string, extras: ProfileExtras) {
+  try {
+    localStorage.setItem(profileKey(accountId), JSON.stringify(extras));
+  } catch {
+    // A photo too big for storage still shows until the next reload.
+  }
+}
+
+async function postJson(url: string, body: unknown, method = 'POST') {
+  let res: Response;
+  try {
+    res = await fetch(url, {
+      method,
+      headers: { 'Content-Type': 'application/json' },
+      credentials: 'same-origin',
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new AuthError('We could not reach Pingvite. Check your connection and try again.');
+  }
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new AuthError(data.error ?? 'Something went wrong. Please try again.', data.field);
+  return data;
+}
 
 const PingviteContext = createContext<PingviteContextValue | null>(null);
 
@@ -143,27 +207,80 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     safeReadLocal<string>(STORAGE_CITY_KEY, 'All Cities')
   );
   const [searchQuery, setSearchQuery] = useState('');
-  const [user, setUserState] = useState<UserProfile>(() => {
-    const saved = safeReadLocal<Partial<UserProfile>>(STORAGE_USER_KEY, {});
-    const next = { ...DEFAULT_USER, ...saved };
-    if (!saved.joinedAt) {
-      next.joinedAt = new Date().toISOString();
-      try {
-        localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(next));
-      } catch {
-        // Only "Member since" is lost.
+  const [account, setAccount] = useState<Account | null>(null);
+  const [authStatus, setAuthStatus] = useState<AuthStatus>('loading');
+  const [extras, setExtras] = useState<ProfileExtras>({});
+
+  const signedIn = useCallback((a: Account | null) => {
+    setAccount(a);
+    setExtras(a ? readExtras(a.id) : {});
+    setAuthStatus(a ? 'signed-in' : 'signed-out');
+  }, []);
+
+  // Who is signed in, from the session cookie.
+  useEffect(() => {
+    let active = true;
+    fetch('/api/site/me', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : { account: null }))
+      .then((d: { account: Account | null }) => active && signedIn(d.account ?? null))
+      .catch(() => active && signedIn(null));
+    return () => {
+      active = false;
+    };
+  }, [signedIn]);
+
+  const user = useMemo<UserProfile | null>(
+    () =>
+      account
+        ? {
+            ...extras,
+            id: account.id,
+            name: account.name,
+            email: account.email,
+            role: account.role,
+            avatarUrl: extras.avatarUrl ?? account.avatarUrl,
+            joinedAt: account.createdAt,
+          }
+        : null,
+    [account, extras]
+  );
+
+  const setUser = useCallback(
+    async (next: UserProfile) => {
+      if (!account) return;
+      const name = next.name.trim();
+      if (name && name !== account.name) {
+        const data = await postJson('/api/site/me', { name }, 'PATCH');
+        setAccount(data.account as Account);
       }
-    }
-    return next;
-  });
-  const setUser = (next: UserProfile) => {
-    setUserState(next);
-    try {
-      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(next));
-    } catch {
-      // A photo too big for storage still shows until the next reload.
-    }
-  };
+      const nextExtras = pickExtras(next);
+      setExtras(nextExtras);
+      writeExtras(account.id, nextExtras);
+    },
+    [account]
+  );
+
+  const signIn = useCallback(
+    async (email: string, password: string) => {
+      const data = await postJson('/api/site/login', { email, password });
+      signedIn(data.account as Account);
+    },
+    [signedIn]
+  );
+
+  const register = useCallback(
+    async (name: string, email: string, password: string) => {
+      const data = await postJson('/api/site/register', { name, email, password });
+      signedIn(data.account as Account);
+      trackFeature('sign_up');
+    },
+    [signedIn]
+  );
+
+  const signOut = useCallback(async () => {
+    await fetch('/api/site/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => {});
+    signedIn(null);
+  }, [signedIn]);
 
   const [events, setEvents] = useState<EventDTO[]>(() => {
     const custom = safeReadLocal<EventDTO[]>(STORAGE_EVENTS_KEY, []);
@@ -174,10 +291,22 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return merged;
   });
 
-  const [bookings, setBookings] = useState<BookingDTO[]>(() => {
-    const saved = safeReadLocal<BookingDTO[]>(STORAGE_BOOKINGS_KEY, []);
-    return saved.length > 0 ? saved : SEED_BOOKINGS;
-  });
+  // The signed-in person's bookings, from the server, so they show on every device.
+  const [bookings, setBookings] = useState<BookingDTO[]>([]);
+  useEffect(() => {
+    setBookings([]);
+    if (!account) return;
+    let active = true;
+    fetch('/api/bookings', { credentials: 'same-origin' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d: { bookings?: BookingDTO[] } | null) => {
+        if (active && Array.isArray(d?.bookings)) setBookings(d.bookings);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [account?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [invitations, setInvitations] = useState<InvitationDTO[]>(() => {
     const saved = safeReadLocal<InvitationDTO[]>(STORAGE_INVITATIONS_KEY, []);
@@ -257,13 +386,7 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     const booking: BookingDTO = data.booking;
     setEvents((prev) => prev.map((ev) => (ev.id === booking.event.id ? booking.event : ev)));
-    const next = [booking, ...bookings];
-    setBookings(next);
-    try {
-      localStorage.setItem(STORAGE_BOOKINGS_KEY, JSON.stringify(next));
-    } catch {
-      // The booking is already saved on the server.
-    }
+    setBookings((prev) => [booking, ...prev]);
     trackFeature('booking_complete', booking.event.slug);
     return booking;
   };
@@ -275,10 +398,14 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...input,
-          organizerName: user.name,
-          organizerEmail: user.email,
+          organizerName: user?.name,
+          organizerEmail: user?.email,
         }),
       });
+      if (res.status === 401) {
+        const data = await res.json().catch(() => ({}));
+        throw new AuthError(data.error ?? 'Please sign in to publish events.');
+      }
       if (res.ok) {
         const data = await res.json();
         if (data.event) {
@@ -290,7 +417,8 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           return data.event;
         }
       }
-    } catch {
+    } catch (err) {
+      if (err instanceof AuthError) throw err;
       // Local fallback below
     }
 
@@ -302,7 +430,7 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const eventId = `evt-${Date.now()}`;
     const newEvent: EventDTO = {
       id: eventId,
-      organizerId: user.id,
+      organizerId: user?.id ?? 'guest',
       categoryId: cat.id,
       title: input.title,
       slug,
@@ -327,9 +455,9 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       createdAt: new Date().toISOString(),
       category: cat,
       organizer: {
-        id: user.id,
-        name: user.name || ORGANIZERS[0].name,
-        email: user.email,
+        id: user?.id ?? 'guest',
+        name: user?.name || ORGANIZERS[0].name,
+        email: user?.email ?? ORGANIZERS[0].email,
         isVerified: true,
       },
       ticketTiers: input.ticketTiers.map((t, idx) => ({
@@ -379,7 +507,7 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     const created: InvitationDTO = {
       id: `inv-${Date.now()}`,
       eventId: input.eventId ?? null,
-      organizerId: user.id,
+      organizerId: user?.id ?? 'guest',
       templateId: input.templateId || INVITATION_TEMPLATES[0].id,
       customTitle: input.customTitle,
       customMessage: input.customMessage,
@@ -425,7 +553,11 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       searchQuery,
       setSearchQuery,
       user,
+      authStatus,
       setUser,
+      signIn,
+      register,
+      signOut,
       isLoadingEvents,
       apiMode,
       createBooking,
@@ -434,7 +566,21 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       incrementInvitationRsvp,
       getEventBySlug,
     }),
-    [events, bookings, invitations, selectedCity, searchQuery, user, isLoadingEvents, apiMode]
+    [
+      events,
+      bookings,
+      invitations,
+      selectedCity,
+      searchQuery,
+      user,
+      authStatus,
+      setUser,
+      signIn,
+      register,
+      signOut,
+      isLoadingEvents,
+      apiMode,
+    ]
   );
 
   return <PingviteContext.Provider value={value}>{children}</PingviteContext.Provider>;
@@ -444,4 +590,11 @@ export function usePingvite() {
   const ctx = useContext(PingviteContext);
   if (!ctx) throw new Error('usePingvite must be used inside PingviteProvider');
   return ctx;
+}
+
+/** The signed-in person, for pages that only show once someone is signed in. */
+export function useUser(): UserProfile {
+  const { user } = usePingvite();
+  if (!user) throw new Error('useUser needs a signed-in person; wrap the page in RequireAuth');
+  return user;
 }

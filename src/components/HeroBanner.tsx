@@ -7,6 +7,7 @@ import { FROM_LIST } from '../lib/navigation';
 import { getWhenLabel, isThisWeekend } from '../lib/when';
 import { BrushStroke } from './BrushStroke';
 import { MobileSearch } from './MobileSearch';
+import { HeroSkeleton } from './Skeleton';
 
 /** How long each event stays on screen before the next one slides in. */
 const SLIDE_MS = 7000;
@@ -26,6 +27,8 @@ interface HeroBannerProps {
   cityCount: number;
   /** What is on soon, such as "Tonight in Mumbai", with a way to list it. */
   moment?: { label: string; count: number; onShow: () => void };
+  /** Events are still on their way: show the hero's shape instead. */
+  loading?: boolean;
 }
 
 /** "Tonight in Mumbai", "This weekend in Dubai", or why the event is in the banner. */
@@ -45,6 +48,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   eventCount,
   cityCount,
   moment,
+  loading,
 }) => {
   const [activeId, setActiveId] = useState<string | null>(null);
   const active = events.find((e) => e.id === activeId) ?? events[0];
@@ -57,8 +61,13 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   const held = hovered || focused;
   const showNext = () => setActiveId(events[(activeIndex + 1) % events.length].id);
 
+  // Until the real events arrive (the built-in samples may all be over).
+  if (loading) return <HeroSkeleton />;
+
   return (
     <section className="relative isolate w-full overflow-hidden bg-[#1c1410] text-snow">
+      {/* Sweeps softly until the photo arrives, then the photo covers it. */}
+      <div className="skeleton-dark absolute inset-0 -z-30 !bg-transparent" aria-hidden="true" />
       {/* Full-width background */}
       {events.map((event, index) => (
         <img

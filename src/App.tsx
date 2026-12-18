@@ -10,6 +10,9 @@ import { ScrollManager } from './components/ScrollManager';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
 import { Announcements } from './components/Announcements';
+import { RequireAuth } from './components/RequireAuth';
+import { RouteSkeleton } from './components/Skeleton';
+import { AdminBootSkeleton } from './admin/Skeletons';
 import { startTracking, trackPageview } from './lib/track';
 
 /** Loads a page's code only when someone opens it, so the home page arrives sooner. */
@@ -31,6 +34,7 @@ const InvitationBuilderPage = lazyPage(
   () => import('./pages/InvitationBuilderPage'),
   'InvitationBuilderPage'
 );
+const LoginPage = lazyPage(() => import('./pages/LoginPage'), 'LoginPage');
 const AdminApp = lazyPage(() => import('./admin/AdminApp'), 'AdminApp');
 const loadStatic = () => import('./pages/StaticPages');
 const AboutPage = lazyPage(loadStatic, 'AboutPage');
@@ -49,14 +53,12 @@ if (typeof window !== 'undefined') {
   else setTimeout(prefetch, 2500);
 }
 
-/** Shown for a moment while a page's code loads. */
-const PageLoading: React.FC = () => (
-  <div className="mx-auto max-w-7xl animate-pulse px-4 py-10 sm:px-6 lg:px-8" aria-busy="true">
-    <div className="h-9 w-64 rounded-full bg-black/[0.06]" />
-    <div className="mt-4 h-4 w-96 max-w-full rounded-full bg-black/[0.05]" />
-    <div className="mt-8 h-72 rounded-[24px] bg-black/[0.05]" />
-  </div>
-);
+/** While a page's code loads: a skeleton shaped like that page. */
+const PageLoading: React.FC = () => {
+  const { pathname } = useLocation();
+  if (pathname.startsWith('/admin')) return <AdminBootSkeleton />;
+  return <RouteSkeleton pathname={pathname} />;
+};
 
 const queryClient = new QueryClient();
 
@@ -106,6 +108,15 @@ export function App() {
             <Suspense fallback={<PageLoading />}>
               <Routes>
                 <Route path="/admin/*" element={<AdminApp />} />
+                <Route
+                  path="/login"
+                  element={
+                    <>
+                      <RouteTracker />
+                      <LoginPage />
+                    </>
+                  }
+                />
                 <Route element={<PublicLayout />}>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/explore" element={<HomePage exploreMode />} />
@@ -113,12 +124,17 @@ export function App() {
                   <Route path="/ping/:slug" element={<PingPage />} />
                   <Route path="/invite/:slug" element={<InvitePage />} />
                   <Route path="/celebrate/:slug" element={<CelebrationPage />} />
-                  <Route path="/my-tickets" element={<MyTicketsPage />} />
-                  <Route path="/host" element={<HostEventPage />} />
+
                   <Route path="/invitations" element={<InvitationBuilderPage />} />
                   <Route path="/saved" element={<SavedPage />} />
-                  <Route path="/dashboard" element={<DashboardPage />} />
-                  <Route path="/profile" element={<ProfilePage />} />
+
+                  {/* Need an account */}
+                  <Route element={<RequireAuth />}>
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/profile" element={<ProfilePage />} />
+                    <Route path="/my-tickets" element={<MyTicketsPage />} />
+                    <Route path="/host" element={<HostEventPage />} />
+                  </Route>
 
                   {/* Company & Support */}
                   <Route path="/about" element={<AboutPage />} />

@@ -5,10 +5,7 @@ import {
   CalendarDays,
   Clock,
   ExternalLink,
-  Eye,
-  EyeOff,
   LayoutDashboard,
-  Loader2,
   LogOut,
   Megaphone,
   Menu,
@@ -23,7 +20,9 @@ import {
 } from 'lucide-react';
 import { PingviteLogo } from '../components/PingviteLogo';
 import { ThemeSwitch } from '../components/ThemeToggle';
-import { session, signIn } from './api';
+import { session } from './api';
+import { AdminSignIn } from './SignIn';
+import { AdminPageSkeleton } from './Skeletons';
 
 const page = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
   lazy(() => load().then((m) => ({ default: m[name] })));
@@ -82,110 +81,7 @@ export const AdminApp: React.FC = () => {
     document.head.appendChild(meta);
     return () => meta.remove();
   }, []);
-  return s ? <Shell /> : <SignIn />;
-};
-
-const SignIn: React.FC = () => {
-  const [password, setPassword] = useState('');
-  const [show, setShow] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<{ text: string; setup?: boolean } | null>(null);
-  useEffect(() => {
-    document.title = 'Sign in · Pingvite Admin';
-  }, []);
-
-  const submit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!password) return;
-    setBusy(true);
-    setError(null);
-    try {
-      await signIn(password);
-    } catch (err) {
-      const status = (err as { status?: number }).status;
-      setError({
-        text: err instanceof Error ? err.message : 'Could not sign in.',
-        setup: status === 503,
-      });
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  return (
-    <div className="flex min-h-screen items-center justify-center bg-cream px-4 text-black">
-      <div className="w-full max-w-sm">
-        <div className="mb-6 flex items-center justify-center gap-2">
-          <PingviteLogo />
-          <span className="rounded-full bg-black px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-white">
-            Admin
-          </span>
-        </div>
-        <form
-          onSubmit={submit}
-          className="rounded-[24px] border border-black/10 bg-white p-6 shadow-editorial"
-        >
-          <h1 className="text-xl font-extrabold">Sign in to the admin</h1>
-          <p className="mt-1 text-sm text-black/60">For the Pingvite team only.</p>
-          <label
-            htmlFor="admin-password"
-            className="mt-5 block text-xs font-extrabold uppercase tracking-wider text-black/60"
-          >
-            Admin password
-          </label>
-          <div className="relative mt-1.5">
-            <input
-              id="admin-password"
-              type={show ? 'text' : 'password'}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              autoComplete="current-password"
-              autoFocus
-              aria-invalid={Boolean(error && !error.setup)}
-              className="w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 pr-11 text-sm outline-none focus:border-[#fb6107] focus:ring-4 focus:ring-[#fb6107]/15"
-            />
-            <button
-              type="button"
-              onClick={() => setShow((v) => !v)}
-              aria-label={show ? 'Hide password' : 'Show password'}
-              className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-black/50 hover:text-black"
-            >
-              {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-            </button>
-          </div>
-          {error && (
-            <p
-              role="alert"
-              className="mt-3 rounded-xl bg-danger/10 px-3 py-2 text-xs font-semibold text-danger"
-            >
-              {error.text}
-              {error.setup && (
-                <span className="mt-1 block font-normal text-black/70">
-                  Set <code className="font-mono">ADMIN_PASSWORD</code> in{' '}
-                  <code className="font-mono">.env</code> and in Vercel&apos;s Environment
-                  Variables, then restart or redeploy.
-                </span>
-              )}
-            </p>
-          )}
-          <button
-            type="submit"
-            disabled={busy || !password}
-            className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#fb6107] py-3 text-sm font-extrabold text-snow transition hover:bg-[#e15403] disabled:opacity-60"
-          >
-            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-            Sign in
-          </button>
-        </form>
-        <Link
-          to="/"
-          className="mt-5 block text-center text-xs font-bold text-black/55 hover:text-black"
-        >
-          ← Back to Pingvite
-        </Link>
-      </div>
-    </div>
-  );
+  return s ? <Shell /> : <AdminSignIn />;
 };
 
 const Shell: React.FC = () => {
@@ -325,13 +221,7 @@ const Shell: React.FC = () => {
 
       <main className="px-4 py-8 sm:px-6 lg:ml-60 lg:px-10">
         <div className="mx-auto max-w-7xl">
-          <Suspense
-            fallback={
-              <div className="flex items-center gap-2 py-20 text-sm text-black/55">
-                <Loader2 className="h-4 w-4 animate-spin" /> Loading…
-              </div>
-            }
-          >
+          <Suspense fallback={<AdminPageSkeleton pathname={location.pathname} />}>
             <Routes>
               <Route index element={<Overview />} />
               <Route path="visitors" element={<Visitors />} />

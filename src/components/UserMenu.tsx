@@ -1,10 +1,10 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
-import { Heart, LayoutDashboard, Ticket, UserRound } from 'lucide-react';
+import { Link, useNavigate } from 'react-router-dom';
+import { Heart, LayoutDashboard, LogOut, Ticket, UserRound } from 'lucide-react';
 import { ThemeSwitch } from './ThemeToggle';
 import { UserAvatar } from './UserAvatar';
 import { savedEvents } from '../lib/localList';
-import { usePingvite } from '../context/PingviteContext';
+import { usePingvite, useUser } from '../context/PingviteContext';
 import { usePresence } from '../lib/motion';
 
 const itemClass =
@@ -23,7 +23,9 @@ const Count: React.FC<{ n: number; tone?: 'yellow' | 'plain' }> = ({ n, tone = '
 
 /** The avatar button in the header, with the person's pages, saved events and theme. */
 export const UserMenu: React.FC = () => {
-  const { user, bookings } = usePingvite();
+  const { bookings, signOut } = usePingvite();
+  const user = useUser();
+  const navigate = useNavigate();
   const savedCount = savedEvents.use().length;
   const [open, setOpen] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -107,6 +109,21 @@ export const UserMenu: React.FC = () => {
           <div className="mt-1.5 border-t border-black/10 px-1 pb-1 pt-3">
             <div className="mb-2 px-2 text-xs font-bold text-black/55">Theme</div>
             <ThemeSwitch />
+          </div>
+
+          <div className="mt-1.5 border-t border-black/10 pt-1.5">
+            <button
+              type="button"
+              onClick={async () => {
+                close();
+                await signOut();
+                navigate('/');
+              }}
+              className={itemClass}
+            >
+              <LogOut className="h-4 w-4 text-black/55" aria-hidden="true" />
+              Sign out
+            </button>
           </div>
         </div>
       )}

@@ -1,7 +1,37 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getPrisma } from '../_lib/prisma.js';
 import { serializeEvent, slugify } from '../_lib/serializers.js';
+import { hasRealPassword, normalEmail, sessionUserId } from '../_lib/auth.js';
 import { CATEGORIES, ORGANIZERS, SEED_EVENTS } from '../../src/data/seedData.js';
+
+/** The signed-in host; older pages fall back to an email without a password. */
+async function eventOrganizer(
+  prisma: NonNullable<ReturnType<typeof getPrisma>>,
+  sessionId: string | null,
+  organizerName: unknown,
+  organizerEmail: unknown
+) {
+  if (sessionId) {
+    const me = await prisma.user.findUnique({ where: { id: sessionId } });
+    if (me) {
+      return me.role === 'organizer'
+        ? me
+        : prisma.user.update({ where: { id: me.id }, data: { role: 'organizer' } });
+    }
+  }
+  const email = normalEmail(organizerEmail) || 'organizer@pingvite.in';
+  const name = typeof organizerName === 'string' && organizerName.trim() ? organizerName.trim() : 'Pingvite Organizer';
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing && hasRealPassword(existing.passwordHash)) throw new HostError();
+  return (
+    existing ??
+    prisma.user.create({
+      data: { name, email, passwordHash: 'unclaimed', role: 'organizer', isVerified: true },
+    })
+  );
+}
+
+class HostError extends Error {}
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const prisma = getPrisma();
@@ -89,17 +119,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           create: categoryMeta,
         });
 
-        const organizer = await prisma.user.upsert({
-          where: { email: organizerEmail || 'organizer@pingvite.in' },
-          update: { name: organizerName || 'Pingvite Organizer', role: 'organizer' },
-          create: {
-            name: organizerName || 'Pingvite Organizer',
-            email: organizerEmail || 'organizer@pingvite.in',
-            passwordHash: '$2a$10$created.via.host.wizard',
-            role: 'organizer',
-            isVerified: true,
-          },
-        });
+        const organizer = await eventOrganizer(prisma, sessionUserId(req), organizerName, organizerEmail);
 
         const created = await prisma.event.create({
           data: {
@@ -144,6 +164,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
         return res.status(201).json({ event: serializeEvent(created), source: 'postgres' });
       } catch (err) {
+        if (err instanceof HostError) {
+          return res.status(401).json({ error: 'Please sign in to publish events.' });
+        }
         console.error('Failed to create event in Postgres:', err);
         return res.status(500).json({ error: 'Database error while creating event.' });
       }

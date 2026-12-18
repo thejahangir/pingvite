@@ -15,6 +15,7 @@ import {
   votePing,
 } from '../lib/pings';
 import type { EventDTO, PingDTO } from '../types/pingvite';
+import { EventGridSkeleton, Sk } from '../components/Skeleton';
 
 const REFRESH_MS = 15_000;
 
@@ -218,6 +219,14 @@ export const PingPage: React.FC = () => {
   });
 
   if (data && data.events.length > 0) return <Shortlist key={slug} ping={data} />;
+  if (isPending)
+    return (
+      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+        <Sk className="mb-2 h-9 w-72 max-w-full rounded-xl" />
+        <Sk className="mb-8 h-4 w-56 rounded-full" />
+        <EventGridSkeleton count={3} />
+      </div>
+    );
   return (
     <div className="mx-auto max-w-3xl px-4 py-24 text-center" aria-live="polite">
       {isPending ? (

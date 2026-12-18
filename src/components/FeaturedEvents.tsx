@@ -8,6 +8,7 @@ import { Underlined } from './BrushStroke';
 import { PingButton } from './PingButton';
 import { SaveButton } from './SaveButton';
 import { StoryBubbles } from './FeaturedStories';
+import { Loading, Sk } from './Skeleton';
 
 const LeadCard: React.FC<{ event: EventDTO; wide: boolean }> = ({ event, wide }) => {
   const { when, where, price } = describeEvent(event);
@@ -105,11 +106,19 @@ interface FeaturedEventsProps {
   totalCount: number;
   /** Every featured event, for the stories on phones. */
   stories: EventDTO[];
+  /** Events are still on their way: show the section's shape. */
+  loading?: boolean;
 }
 
 /** Hand-picked events: one lead story with up to three beside it. */
-export const FeaturedEvents: React.FC<FeaturedEventsProps> = ({ events, totalCount, stories }) => {
+export const FeaturedEvents: React.FC<FeaturedEventsProps> = ({
+  events,
+  totalCount,
+  stories,
+  loading,
+}) => {
   const [lead, ...rest] = events;
+  if (loading) return <FeaturedSkeleton />;
   if (!lead) return null;
 
   return (
@@ -152,3 +161,36 @@ export const FeaturedEvents: React.FC<FeaturedEventsProps> = ({ events, totalCou
     </section>
   );
 };
+
+/** Featured while events load: the same heading, then the cards' shapes. */
+const FeaturedSkeleton: React.FC = () => (
+  <section className="bg-white py-12">
+    <Loading className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8" label="Loading featured events…">
+      <Sk className="h-6 w-28 rounded-full" />
+      <Sk className="mt-3 h-8 w-64 rounded-xl" />
+      <div className="mt-5 flex gap-3.5 overflow-hidden lg:hidden">
+        {[0, 1, 2, 3, 4].map((i) => (
+          <Sk key={i} className="h-[68px] w-[68px] shrink-0 rounded-full" />
+        ))}
+      </div>
+      <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-5">
+        <Sk className="h-[360px] rounded-[24px] lg:col-span-3 lg:h-auto lg:min-h-[420px]" />
+        <div className="flex flex-col gap-5 lg:col-span-2">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="flex overflow-hidden rounded-[22px] border border-black/10 bg-white"
+            >
+              <Sk className="h-[128px] w-40 shrink-0 rounded-none" />
+              <div className="flex-1 space-y-2.5 p-4">
+                <Sk className="h-3 w-20 rounded-full" />
+                <Sk className="h-5 w-[85%] rounded-lg" />
+                <Sk className="h-3 w-1/2 rounded-full" />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </Loading>
+  </section>
+);

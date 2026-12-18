@@ -42,6 +42,7 @@ import {
 } from '../lib/celebrations';
 import { occasionById } from '../data/occasions';
 import { trackFeature } from '../lib/track';
+import { Loading, Sk } from '../components/Skeleton';
 
 const ANSWERS: Array<{ id: RsvpResponse; label: string; done: string; Icon: typeof Check }> = [
   { id: 'yes', label: 'Going', done: "You're going", Icon: PartyPopper },
@@ -106,12 +107,18 @@ export const CelebrationPage: React.FC = () => {
 
   if (isPending) {
     return (
-      <div className="min-h-[80vh] bg-cream px-4 py-10">
+      <Loading label="Opening the invitation…" className="min-h-[80vh] bg-cream px-4 py-10">
         <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-2">
-          <div className="mx-auto aspect-[4/5] w-full max-w-[440px] animate-pulse rounded-[28px] bg-white" />
-          <div className="h-80 animate-pulse rounded-[24px] bg-white" />
+          <Sk className="mx-auto aspect-[4/5] w-full max-w-[440px] rounded-[28px]" />
+          <div className="rounded-[24px] border border-black/10 bg-white p-6">
+            <Sk className="h-4 w-28 rounded-full" />
+            <Sk className="mt-4 h-8 w-3/4 rounded-xl" />
+            <Sk className="mt-5 h-16 rounded-2xl" />
+            <Sk className="mt-3 h-16 rounded-2xl" />
+            <Sk className="mt-6 h-12 rounded-full" />
+          </div>
         </div>
-      </div>
+      </Loading>
     );
   }
 

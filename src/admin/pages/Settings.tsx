@@ -1,12 +1,23 @@
 import React, { useState } from 'react';
-import { CheckCircle2, CircleDashed, ExternalLink, Loader2, LogOut } from 'lucide-react';
-import { session, useAdmin, useAdminChange } from '../api';
+import { useQueryClient } from '@tanstack/react-query';
+import {
+  CheckCircle2,
+  CircleDashed,
+  Eye,
+  EyeOff,
+  ExternalLink,
+  KeyRound,
+  Loader2,
+  LogOut,
+} from 'lucide-react';
+import { AdminError, changePassword, session, useAdmin, useAdminChange } from '../api';
 import { fmtDate, fmtNum } from '../format';
 import { Badge, Card, Loadable, PageHeader } from '../ui';
 
 interface SettingsData {
   env: Array<{ key: string; set: boolean; purpose: string }>;
   analytics: { events: number; oldest: string | null };
+  password: { source: 'saved' | 'env' };
 }
 
 export const SettingsPage: React.FC = () => {
@@ -164,10 +175,12 @@ export const SettingsPage: React.FC = () => {
                 </p>
               </Card>
 
+              <PasswordCard source={d.password.source} />
+
               <Card title="Your session">
                 <p className="text-sm text-black/65">
-                  You stay signed in on this device for 12 hours. Changing{' '}
-                  <code className="font-mono text-xs">ADMIN_PASSWORD</code> signs everyone out.
+                  You stay signed in on this device for 12 hours. Changing the admin password signs
+                  every other device out.
                 </p>
                 <button
                   type="button"
@@ -182,5 +195,117 @@ export const SettingsPage: React.FC = () => {
         }}
       </Loadable>
     </>
+  );
+};
+
+const MIN = 10;
+type Field = 'current' | 'next' | 'confirm';
+
+const PasswordCard: React.FC<{ source: 'saved' | 'env' }> = ({ source }) => {
+  const client = useQueryClient();
+  const [values, setValues] = useState<Record<Field, string>>({
+    current: '',
+    next: '',
+    confirm: '',
+  });
+  const [show, setShow] = useState(false);
+  const [error, setError] = useState<{ field?: Field; message: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+
+  const update = (field: Field) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setValues((v) => ({ ...v, [field]: e.target.value }));
+    setError(null);
+    setDone(false);
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (values.next.length < MIN)
+      return setError({ field: 'next', message: `Use at least ${MIN} characters.` });
+    if (values.next !== values.confirm)
+      return setError({ field: 'confirm', message: 'The two new passwords do not match.' });
+    setBusy(true);
+    try {
+      await changePassword(values.current, values.next);
+      setValues({ current: '', next: '', confirm: '' });
+      setDone(true);
+      client.invalidateQueries({ queryKey: ['admin', 'settings'] });
+    } catch (err) {
+      const field = err instanceof AdminError ? (err.field as Field | undefined) : undefined;
+      setError({ field, message: err instanceof Error ? err.message : 'Something went wrong.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const input = (field: Field, label: string, autoComplete: string, hint?: string) => (
+    <label className="block text-xs font-bold text-black/70">
+      {label}
+      <input
+        type={show ? 'text' : 'password'}
+        value={values[field]}
+        onChange={update(field)}
+        autoComplete={autoComplete}
+        required
+        aria-invalid={error?.field === field}
+        className="mt-1.5 w-full rounded-xl border border-black/15 bg-white px-3 py-2 text-sm font-normal text-black outline-none focus:border-[#fb6107] focus:ring-4 focus:ring-[#fb6107]/15 aria-[invalid=true]:border-danger"
+      />
+      {hint && <span className="mt-1 block font-normal text-black/45">{hint}</span>}
+    </label>
+  );
+
+  return (
+    <Card
+      title="Admin password"
+      sub={
+        source === 'saved'
+          ? 'Set from this page. ADMIN_PASSWORD in Vercel is no longer used.'
+          : 'Right now this is ADMIN_PASSWORD from Vercel. Set a new one here to replace it.'
+      }
+    >
+      <form onSubmit={submit} className="space-y-3" noValidate>
+        {/* Lets password managers save the new password against the admin login. */}
+        <input type="text" name="username" value="admin" autoComplete="username" readOnly hidden />
+        {input('current', 'Current password', 'current-password')}
+        {input('next', 'New password', 'new-password', `At least ${MIN} characters.`)}
+        {input('confirm', 'Type the new password again', 'new-password')}
+        <div className="flex flex-wrap items-center gap-3 pt-1">
+          <button
+            type="submit"
+            disabled={busy || !values.current || !values.next || !values.confirm}
+            className="inline-flex items-center gap-1.5 rounded-full bg-[#fb6107] px-4 py-2 text-sm font-bold text-white transition hover:bg-[#e15403] disabled:opacity-50"
+          >
+            {busy ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <KeyRound className="h-4 w-4" aria-hidden="true" />
+            )}
+            Change password
+          </button>
+          <button
+            type="button"
+            onClick={() => setShow((v) => !v)}
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-black/55 hover:text-black"
+          >
+            {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {show ? 'Hide passwords' : 'Show passwords'}
+          </button>
+        </div>
+        <div aria-live="polite">
+          {error && <p className="text-xs font-semibold text-danger">{error.message}</p>}
+          {done && (
+            <p className="text-xs font-semibold text-olive">
+              Password changed. Other devices have been signed out.
+            </p>
+          )}
+        </div>
+      </form>
+      <p className="mt-4 text-xs text-black/50">
+        Forgot it? In Supabase, delete the <code className="font-mono">admin_password</code> row
+        from the <code className="font-mono">app_settings</code> table. Sign-in then goes back to{' '}
+        <code className="font-mono">ADMIN_PASSWORD</code>.
+      </p>
+    </Card>
   );
 };

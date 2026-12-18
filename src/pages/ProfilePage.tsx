@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Bell,
   Camera,
@@ -15,10 +15,11 @@ import {
   ShieldCheck,
   Trash2,
   UserRound,
+  LogOut,
 } from 'lucide-react';
 import {
   DEFAULT_NOTIFY,
-  usePingvite,
+  usePingvite, useUser,
   type NotifyPrefs,
   type UserProfile,
 } from '../context/PingviteContext';
@@ -32,7 +33,6 @@ import { usePresence } from '../lib/motion';
 import { isValidPhone, PHONE_CODES, profileChecklist } from '../lib/account';
 import { trackFeature } from '../lib/track';
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const labelClass = 'mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-black/60';
 const inputClass =
   'w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm text-black outline-none transition placeholder:text-black/35 focus:border-[#fb6107] focus:ring-4 focus:ring-[#fb6107]/15';
@@ -141,7 +141,9 @@ function toDraft(u: UserProfile) {
 type Draft = ReturnType<typeof toDraft>;
 
 export const ProfilePage: React.FC = () => {
-  const { user, setUser, categories, setSelectedCity } = usePingvite();
+  const { setUser, categories, setSelectedCity, signOut } = usePingvite();
+  const user = useUser();
+  const navigate = useNavigate();
   const [draft, setDraft] = useState<Draft>(() => toDraft(user));
   const [errors, setErrors] = useState<
     Partial<Record<'name' | 'email' | 'phone' | 'photo', string>>
@@ -188,12 +190,14 @@ export const ProfilePage: React.FC = () => {
     }
   };
 
-  const save = (e?: React.FormEvent) => {
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+
+  const save = async (e?: React.FormEvent) => {
     e?.preventDefault();
     const phone = draft.phone.replace(/[\s-]/g, '');
     const next: typeof errors = {};
     if (!draft.name.trim()) next.name = 'Please enter your name.';
-    if (!EMAIL.test(draft.email.trim())) next.email = 'That email address does not look right.';
     if (phone && !isValidPhone(phone))
       next.phone = 'Enter 7 to 12 digits, without the country code.';
     setErrors(next);
@@ -201,10 +205,12 @@ export const ProfilePage: React.FC = () => {
       document.getElementById(`profile-${Object.keys(next)[0]}`)?.focus();
       return;
     }
-    setUser({
+    setSaving(true);
+    setSaveError('');
+    try {
+      await setUser({
       ...user,
       name: draft.name.trim(),
-      email: draft.email.trim(),
       avatarUrl: draft.avatarUrl,
       phoneCode: draft.phoneCode,
       phone,
@@ -212,6 +218,12 @@ export const ProfilePage: React.FC = () => {
       interests: draft.interests,
       notify: draft.notify,
     });
+    } catch (err) {
+      setSaveError(err instanceof Error ? err.message : 'We could not save your profile.');
+      return;
+    } finally {
+      setSaving(false);
+    }
     // A new home city becomes the city the site shows.
     if (draft.homeCity && draft.homeCity !== user.homeCity) setSelectedCity(draft.homeCity);
     setDraft((d) => ({ ...d, phone }));
@@ -372,10 +384,9 @@ export const ProfilePage: React.FC = () => {
                       id="profile-email"
                       type="email"
                       value={draft.email}
-                      onChange={(e) => set('email', e.target.value)}
-                      autoComplete="email"
-                      aria-invalid={Boolean(errors.email)}
-                      className={`${inputClass} pl-10`}
+                      readOnly
+                      aria-describedby="profile-email-hint"
+                      className={`${inputClass} cursor-default bg-cream pl-10 text-black/70`}
                     />
                   </div>
                   {errors.email ? (
@@ -383,7 +394,9 @@ export const ProfilePage: React.FC = () => {
                       {errors.email}
                     </p>
                   ) : (
-                    <p className="mt-1.5 text-xs text-black/50">Tickets and receipts go here.</p>
+                    <p id="profile-email-hint" className="mt-1.5 text-xs text-black/50">
+                      You sign in with this email, and your tickets are saved to it.
+                    </p>
                   )}
                 </div>
                 <div className="sm:col-span-2">
@@ -589,6 +602,21 @@ export const ProfilePage: React.FC = () => {
                   </li>
                 ))}
               </ul>
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-black/10 pt-4">
+                <p className="text-xs text-black/55">
+                  Signed in as <span className="font-bold text-black/75">{user.email}</span>
+                </p>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    await signOut();
+                    navigate('/');
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-black/15 px-4 py-2 text-sm font-bold text-black transition hover:border-black/40"
+                >
+                  <LogOut className="h-4 w-4" aria-hidden="true" /> Sign out
+                </button>
+              </div>
             </Section>
           </form>
         </div>
@@ -601,10 +629,16 @@ export const ProfilePage: React.FC = () => {
           className="motion-sheet fixed inset-x-0 bottom-0 z-40 border-t border-black/10 bg-white/95 backdrop-blur"
         >
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
-            <span className="text-sm font-semibold text-black/70">
-              <span className="hidden sm:inline">You have unsaved changes</span>
-              <span className="whitespace-nowrap sm:hidden">Unsaved changes</span>
-            </span>
+            {saveError ? (
+              <span role="alert" className="min-w-0 text-sm font-semibold text-danger">
+                {saveError}
+              </span>
+            ) : (
+              <span className="text-sm font-semibold text-black/70">
+                <span className="hidden sm:inline">You have unsaved changes</span>
+                <span className="whitespace-nowrap sm:hidden">Unsaved changes</span>
+              </span>
+            )}
             <div className="flex shrink-0 gap-1 sm:gap-2">
               <button
                 type="button"
@@ -619,9 +653,10 @@ export const ProfilePage: React.FC = () => {
               <button
                 type="button"
                 onClick={() => save()}
-                className="whitespace-nowrap rounded-full bg-[#fb6107] px-5 py-2.5 text-sm font-extrabold text-snow shadow-md hover:bg-[#e15403]"
+                disabled={saving}
+                className="whitespace-nowrap rounded-full bg-[#fb6107] px-5 py-2.5 text-sm font-extrabold text-snow shadow-md hover:bg-[#e15403] disabled:opacity-60"
               >
-                Save changes
+                {saving ? 'Saving…' : 'Save changes'}
               </button>
             </div>
           </div>

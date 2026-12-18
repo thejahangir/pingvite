@@ -14,8 +14,10 @@ import {
   ShieldCheck,
   Sparkles,
   Ticket,
+  LogIn,
 } from 'lucide-react';
 import { usePingvite } from '../context/PingviteContext';
+import { loginHref } from '../components/Navbar';
 import {
   formatEventDate,
   formatMoney,
@@ -31,6 +33,7 @@ import { recentEvents } from '../lib/localList';
 import { SaveButton } from '../components/SaveButton';
 import { usePresence } from '../lib/motion';
 import { trackFeature } from '../lib/track';
+import { EventDetailSkeleton } from '../components/Skeleton';
 
 /** Events where this visit already counted a booking start. */
 const bookingStarted = new Set<string>();
@@ -39,7 +42,7 @@ export const EventDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { state } = useLocation();
-  const { getEventBySlug, createBooking, user } = usePingvite();
+  const { getEventBySlug, createBooking, user, isLoadingEvents } = usePingvite();
 
   const event = slug ? getEventBySlug(slug) : undefined;
   // The page takes its mood from the cover photo; buttons keep the brand orange.
@@ -52,8 +55,11 @@ export const EventDetailPage: React.FC = () => {
   }, [event?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
   // Only holds tiers the visitor has changed; selectedItems adds the default.
   const [quantities, setQuantities] = useState<Record<string, number>>({});
-  const [attendeeName, setAttendeeName] = useState(user.name);
-  const [attendeeEmail, setAttendeeEmail] = useState(user.email);
+  const [attendeeName, setAttendeeName] = useState(user?.name ?? '');
+  // Fill in the name once the account has loaded.
+  useEffect(() => {
+    if (user) setAttendeeName((n) => n || user.name);
+  }, [user]);
   const [isBooking, setIsBooking] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [copiedLink, setCopiedLink] = useState(false);
@@ -102,6 +108,8 @@ export const EventDetailPage: React.FC = () => {
   const subtotal = selectedItems.reduce((acc, item) => acc + item.tier.price * item.quantity, 0);
   const currency = event?.ticketTiers[0]?.currency ?? 'INR';
 
+  // Still loading: show the page's shape, not "Event not found".
+  if (!event && isLoadingEvents) return <EventDetailSkeleton />;
   if (!event) {
     return (
       <div className="mx-auto max-w-3xl px-4 py-20 text-center">
@@ -153,6 +161,10 @@ export const EventDetailPage: React.FC = () => {
 
   const handleCheckout = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!user) {
+      navigate(loginHref(`/events/${event.slug}`));
+      return;
+    }
     if (totalTickets === 0) {
       setBookingError('Please select at least 1 ticket tier.');
       return;
@@ -163,7 +175,7 @@ export const EventDetailPage: React.FC = () => {
       const booking = await createBooking({
         eventId: event.id,
         attendeeName: attendeeName.trim() || user.name,
-        attendeeEmail: attendeeEmail.trim() || user.email,
+        attendeeEmail: user.email,
         items: selectedItems.map((i) => ({ tierId: i.tier.id, quantity: i.quantity })),
       });
       navigate('/my-tickets', { state: { newBookingCode: booking.bookingCode } });
@@ -515,32 +527,35 @@ export const EventDetailPage: React.FC = () => {
                 ) : (
                   <>
                     {/* Attendee Quick Details */}
-                    <div className="space-y-3 border-t border-black/10 pt-4">
-                      <div>
-                        <label className="mb-1 block text-xs font-bold text-black/70">
-                          Attendee Name (printed on QR pass)
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          value={attendeeName}
-                          onChange={(e) => setAttendeeName(e.target.value)}
-                          className="w-full rounded-xl border border-black/15 px-3 py-2 text-sm text-black focus:border-[#fb6107] focus:outline-none"
-                        />
+                    {user ? (
+                      <div className="space-y-2 border-t border-black/10 pt-4">
+                        <div>
+                          <label
+                            htmlFor="attendee-name"
+                            className="mb-1 block text-xs font-bold text-black/70"
+                          >
+                            Name on the pass
+                          </label>
+                          <input
+                            id="attendee-name"
+                            type="text"
+                            required
+                            value={attendeeName}
+                            onChange={(e) => setAttendeeName(e.target.value)}
+                            className="w-full rounded-xl border border-black/15 px-3 py-2 text-sm text-black focus:border-[#fb6107] focus:outline-none"
+                          />
+                        </div>
+                        <p className="text-[11px] font-semibold text-black/55">
+                          Tickets are saved to your account,{' '}
+                          <span className="text-black/75">{user.email}</span>
+                        </p>
                       </div>
-                      <div>
-                        <label className="mb-1 block text-xs font-bold text-black/70">
-                          Confirmation Email
-                        </label>
-                        <input
-                          type="email"
-                          required
-                          value={attendeeEmail}
-                          onChange={(e) => setAttendeeEmail(e.target.value)}
-                          className="w-full rounded-xl border border-black/15 px-3 py-2 text-sm text-black focus:border-[#fb6107] focus:outline-none"
-                        />
-                      </div>
-                    </div>
+                    ) : (
+                      <p className="border-t border-black/10 pt-4 text-xs font-semibold text-black/60">
+                        Sign in or create a free account to book. It takes a few seconds, and your
+                        tickets stay with you on every device.
+                      </p>
+                    )}
 
                     {/* Live Subtotal */}
                     <div className="rounded-2xl bg-cream p-4">
@@ -568,11 +583,13 @@ export const EventDetailPage: React.FC = () => {
 
                     <button
                       type="submit"
-                      disabled={isBooking || totalTickets === 0}
+                      disabled={isBooking || (Boolean(user) && totalTickets === 0)}
                       className="flex w-full items-center justify-center gap-2 rounded-full bg-[#fb6107] px-6 py-3.5 text-sm font-extrabold text-snow shadow-md transition hover:bg-[#e15403] disabled:cursor-not-allowed disabled:opacity-50"
                     >
-                      <Sparkles className="h-4 w-4" />
-                      {isBooking
+                      {user ? <Sparkles className="h-4 w-4" /> : <LogIn className="h-4 w-4" />}
+                      {!user
+                        ? 'Sign in to book'
+                        : isBooking
                         ? 'Confirming Instant Pass...'
                         : `Book Spot${totalTickets > 0 ? ` · ${formatMoney(subtotal, currency)}` : ''}`}
                     </button>

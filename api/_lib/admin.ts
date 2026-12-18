@@ -1,15 +1,42 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { VercelRequest } from '@vercel/node';
+import { Prisma, type PrismaClient } from '@prisma/client';
+import { hashPassword, verifyPassword } from './auth.js';
 
 /** How long an admin stays signed in. */
 const SESSION_MS = 12 * 3600_000;
+const SETTING = 'admin_password';
+export const ADMIN_PASSWORD_MIN = 10;
 
-export const adminConfigured = () => Boolean(process.env.ADMIN_PASSWORD);
+/**
+ * The admin password: the one saved from Settings when there is one,
+ * otherwise ADMIN_PASSWORD. Tokens are signed with it, so changing the
+ * password signs every device out.
+ */
+export interface AdminKey {
+  source: 'saved' | 'env';
+  /** The scrypt hash when saved; the password itself when from ADMIN_PASSWORD. */
+  secret: string;
+}
 
-const sign = (exp: number) =>
-  createHmac('sha256', process.env.ADMIN_PASSWORD ?? '')
-    .update(`pingvite-admin:${exp}`)
-    .digest('base64url');
+/** Null when no admin password is set up. Throws if the database cannot be read. */
+export async function adminKey(prisma: PrismaClient | null): Promise<AdminKey | null> {
+  if (prisma) {
+    try {
+      const row = await prisma.appSetting.findUnique({ where: { key: SETTING } });
+      if (row) return { source: 'saved', secret: row.value };
+    } catch (err) {
+      // Before migration 0006 the table is missing: use ADMIN_PASSWORD.
+      const missing = err instanceof Prisma.PrismaClientKnownRequestError && err.code === 'P2021';
+      if (!missing) throw err;
+    }
+  }
+  const env = process.env.ADMIN_PASSWORD;
+  return env ? { source: 'env', secret: env } : null;
+}
+
+const sign = (key: AdminKey, exp: number) =>
+  createHmac('sha256', key.secret).update(`pingvite-admin:${exp}`).digest('base64url');
 
 const same = (a: string, b: string) => {
   const x = Buffer.from(a);
@@ -17,26 +44,36 @@ const same = (a: string, b: string) => {
   return x.length === y.length && timingSafeEqual(x, y);
 };
 
-export function checkPassword(password: unknown) {
-  return (
-    adminConfigured() && typeof password === 'string' && same(password, process.env.ADMIN_PASSWORD!)
-  );
+export async function checkPassword(key: AdminKey | null, password: unknown) {
+  if (!key || typeof password !== 'string') return false;
+  return key.source === 'saved' ? verifyPassword(password, key.secret) : same(password, key.secret);
 }
 
-/** A signed, expiring token. Changing ADMIN_PASSWORD signs everyone out. */
-export function newAdminToken() {
+/** Saves a new admin password and returns the key that now signs tokens. */
+export async function saveAdminPassword(prisma: PrismaClient, password: string): Promise<AdminKey> {
+  const value = await hashPassword(password);
+  await prisma.appSetting.upsert({
+    where: { key: SETTING },
+    create: { key: SETTING, value },
+    update: { value },
+  });
+  return { source: 'saved', secret: value };
+}
+
+/** A signed, expiring token. */
+export function newAdminToken(key: AdminKey) {
   const exp = Date.now() + SESSION_MS;
-  return { token: `${exp}.${sign(exp)}`, expiresAt: new Date(exp).toISOString() };
+  return { token: `${exp}.${sign(key, exp)}`, expiresAt: new Date(exp).toISOString() };
 }
 
-export function isAdmin(req: VercelRequest) {
-  if (!adminConfigured()) return false;
+export function isAdmin(req: VercelRequest, key: AdminKey | null) {
+  if (!key) return false;
   const header = req.headers.authorization ?? '';
   const token = header.startsWith('Bearer ') ? header.slice(7) : '';
   const [expText, mac] = token.split('.');
   const exp = Number(expText);
   if (!mac || !Number.isFinite(exp) || exp < Date.now()) return false;
-  return same(mac, sign(exp));
+  return same(mac, sign(key, exp));
 }
 
 /* ---------- Date ranges ---------- */

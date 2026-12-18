@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getPrisma } from '../_lib/prisma.js';
 import { serializeBooking } from '../_lib/serializers.js';
+import { hasRealPassword, normalEmail, sessionUserId } from '../_lib/auth.js';
 import { SEED_BOOKINGS, SEED_EVENTS } from '../../src/data/seedData.js';
 
 /** An error whose message is safe to show to the person booking. */
@@ -30,16 +31,47 @@ function parseItems(items: unknown): Array<{ tierId: string; quantity: number }>
     .sort((a, b) => (a.tierId < b.tierId ? -1 : 1));
 }
 
+/**
+ * Who the booking belongs to: the signed-in account, or (for older pages)
+ * an account matched by email. An email with a password needs signing in.
+ */
+async function bookingUser(
+  prisma: NonNullable<ReturnType<typeof getPrisma>>,
+  sessionId: string | null,
+  attendeeName: string,
+  attendeeEmail: unknown
+) {
+  if (sessionId) {
+    const me = await prisma.user.findUnique({ where: { id: sessionId } });
+    if (me) return me;
+  }
+  const email = normalEmail(attendeeEmail);
+  if (!email) throw new BookingError(401, 'Please sign in to book tickets.');
+  const existing = await prisma.user.findUnique({ where: { email } });
+  if (existing && hasRealPassword(existing.passwordHash)) {
+    throw new BookingError(401, 'Please sign in to book with this email.');
+  }
+  return (
+    existing ??
+    prisma.user.create({
+      data: { name: attendeeName, email, passwordHash: 'unclaimed', role: 'attendee' },
+    })
+  );
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const prisma = getPrisma();
 
   if (req.method === 'GET') {
-    const email = typeof req.query.email === 'string' ? req.query.email : 'aarav@pingvite.in';
+    // Only the signed-in person's own bookings.
+    res.setHeader('Cache-Control', 'no-store');
+    const userId = sessionUserId(req);
+    if (prisma && !userId) return res.status(401).json({ error: 'Please sign in to see your tickets.' });
 
-    if (prisma) {
+    if (prisma && userId) {
       try {
         const bookings = await prisma.booking.findMany({
-          where: { user: { email } },
+          where: { userId },
           include: {
             event: {
               include: { category: true, organizer: true, ticketTiers: true },
@@ -71,16 +103,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (prisma) {
       try {
-        const user = await prisma.user.upsert({
-          where: { email: attendeeEmail || 'aarav@pingvite.in' },
-          update: { name: attendeeName },
-          create: {
-            name: attendeeName,
-            email: attendeeEmail || 'aarav@pingvite.in',
-            passwordHash: '$2a$10$instant.booking.user',
-            role: 'attendee',
-          },
-        });
+        const user = await bookingUser(prisma, sessionUserId(req), attendeeName, attendeeEmail);
 
         const event = await prisma.event.findUnique({
           where: { id: eventId },

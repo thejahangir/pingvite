@@ -44,7 +44,7 @@ import {
   updateCelebration,
   whatsappUrl,
 } from '../../lib/celebrations';
-import { usePingvite } from '../../context/PingviteContext';
+import { useUser } from '../../context/PingviteContext';
 import { useCoverUpload } from '../CoverPicker';
 import { Select } from '../Select';
 import { CelebrationCard, type CardField } from './CelebrationCard';
@@ -301,7 +301,7 @@ interface StudioProps {
 
 /** Create (or edit) a free, invite-only celebration with a designed card. */
 export const PersonalEventStudio: React.FC<StudioProps> = ({ editing }) => {
-  const { user } = usePingvite();
+  const user = useUser();
   const navigate = useNavigate();
   const [d, setDraft] = useState<Draft>(() =>
     editing ? draftFromCelebration(editing.celebration) : draftFor('birthday', user.name)

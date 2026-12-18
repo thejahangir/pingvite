@@ -1,17 +1,44 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getPrisma } from '../_lib/prisma.js';
+import {
+  clearFailures,
+  clearSession,
+  hashPassword,
+  hasRealPassword,
+  isEmail,
+  lockedOut,
+  normalEmail,
+  noteFailure,
+  PASSWORD_MIN,
+  sessionUserId,
+  setSession,
+  verifyPassword,
+} from '../_lib/auth.js';
 
 /**
  * Public endpoints in one function, to stay inside Vercel's function limit:
  *   GET  /api/site/health         is the database reachable?
  *   POST /api/site/collect        anonymous usage events from the site
  *   GET  /api/site/announcements  messages to show visitors now
+ *   POST /api/site/register       create an account and sign in
+ *   POST /api/site/login          sign in
+ *   POST /api/site/logout         sign out
+ *   GET  /api/site/me             the signed-in account, or null
+ *   PATCH /api/site/me            change the account's name
  */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const op = typeof req.query.slug === 'string' ? req.query.slug : '';
   if (op === 'health' && req.method === 'GET') return health(res);
   if (op === 'collect' && req.method === 'POST') return collect(req, res);
   if (op === 'announcements' && req.method === 'GET') return announcements(res);
+  if (op === 'register' && req.method === 'POST') return register(req, res);
+  if (op === 'login' && req.method === 'POST') return login(req, res);
+  if (op === 'logout' && req.method === 'POST') {
+    clearSession(req, res);
+    return res.status(200).json({ ok: true });
+  }
+  if (op === 'me' && req.method === 'GET') return me(req, res);
+  if (op === 'me' && req.method === 'PATCH') return updateMe(req, res);
   return res.status(404).json({ error: 'Not found' });
 }
 
@@ -168,4 +195,150 @@ async function announcements(res: VercelResponse) {
   } catch {
     return res.status(200).json({ announcements: [] });
   }
+}
+
+/* ---------- Accounts ---------- */
+
+const ACCOUNT = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  avatarUrl: true,
+  createdAt: true,
+} as const;
+const UNAVAILABLE = 'Accounts are not available right now. Please try again in a little while.';
+
+const nameOf = (v: unknown) =>
+  typeof v === 'string' ? v.replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+const passwordOf = (v: unknown) => (typeof v === 'string' ? v : '');
+const slow = () => new Promise((r) => setTimeout(r, 400));
+
+async function register(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  const prisma = getPrisma();
+  if (!prisma) return res.status(503).json({ error: UNAVAILABLE });
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const name = nameOf(b.name);
+  const email = normalEmail(b.email);
+  const password = passwordOf(b.password);
+  if (name.length < 2)
+    return res.status(400).json({ error: 'Please tell us your name.', field: 'name' });
+  if (!isEmail(email))
+    return res
+      .status(400)
+      .json({ error: 'That email address does not look right.', field: 'email' });
+  if (password.length < PASSWORD_MIN) {
+    return res
+      .status(400)
+      .json({
+        error: `Use at least ${PASSWORD_MIN} characters for your password.`,
+        field: 'password',
+      });
+  }
+  if (password.length > 200)
+    return res.status(400).json({ error: 'That password is too long.', field: 'password' });
+
+  try {
+    const existing = await prisma.user.findUnique({
+      where: { email },
+      select: { id: true, passwordHash: true },
+    });
+    if (existing && hasRealPassword(existing.passwordHash)) {
+      await slow();
+      return res
+        .status(409)
+        .json({
+          error: 'There is already an account with this email. Sign in instead.',
+          field: 'email',
+        });
+    }
+    const passwordHash = await hashPassword(password);
+    // Someone who booked or hosted before accounts existed keeps their history.
+    const user = existing
+      ? await prisma.user.update({
+          where: { id: existing.id },
+          data: { name, passwordHash },
+          select: ACCOUNT,
+        })
+      : await prisma.user.create({
+          data: { name, email, passwordHash, role: 'attendee' },
+          select: ACCOUNT,
+        });
+    setSession(req, res, user.id);
+    return res.status(201).json({ account: user });
+  } catch (err) {
+    console.error('register failed', err);
+    return res.status(500).json({ error: 'We could not create your account. Please try again.' });
+  }
+}
+
+async function login(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  const prisma = getPrisma();
+  if (!prisma) return res.status(503).json({ error: UNAVAILABLE });
+  const b = (req.body ?? {}) as Record<string, unknown>;
+  const email = normalEmail(b.email);
+  const password = passwordOf(b.password);
+  if (!isEmail(email) || !password) {
+    return res.status(400).json({ error: 'Enter your email and password.' });
+  }
+  const ip = String(req.headers['x-forwarded-for'] ?? '')
+    .split(',')[0]
+    .trim();
+  const keys = [`e:${email}`, `i:${ip}`];
+  if (keys.some(lockedOut)) {
+    return res.status(429).json({ error: 'Too many tries. Please wait 15 minutes and try again.' });
+  }
+  try {
+    const user = await prisma.user.findUnique({
+      where: { email },
+      select: { ...ACCOUNT, passwordHash: true },
+    });
+    const ok = await verifyPassword(password, user?.passwordHash ?? null);
+    if (!user || !ok) {
+      keys.forEach(noteFailure);
+      await slow();
+      const unclaimed = user && !hasRealPassword(user.passwordHash);
+      return res.status(401).json({
+        error: unclaimed
+          ? 'This email has bookings but no password yet. Create an account with it to set one.'
+          : 'That email and password do not match.',
+      });
+    }
+    keys.forEach(clearFailures);
+    setSession(req, res, user.id);
+    const { passwordHash: _hash, ...account } = user;
+    return res.status(200).json({ account });
+  } catch (err) {
+    console.error('login failed', err);
+    return res.status(500).json({ error: 'We could not sign you in. Please try again.' });
+  }
+}
+
+async function me(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  const id = sessionUserId(req);
+  const prisma = getPrisma();
+  if (!id || !prisma) return res.status(200).json({ account: null });
+  try {
+    const account = await prisma.user.findUnique({ where: { id }, select: ACCOUNT });
+    if (!account) clearSession(req, res);
+    return res.status(200).json({ account });
+  } catch {
+    // Keep the person signed in on the page; the next call will tell.
+    return res.status(503).json({ error: UNAVAILABLE });
+  }
+}
+
+async function updateMe(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  const id = sessionUserId(req);
+  const prisma = getPrisma();
+  if (!prisma) return res.status(503).json({ error: UNAVAILABLE });
+  if (!id) return res.status(401).json({ error: 'Please sign in again.' });
+  const name = nameOf((req.body as Record<string, unknown> | undefined)?.name);
+  if (name.length < 2) return res.status(400).json({ error: 'Please tell us your name.' });
+  const account = await prisma.user.update({ where: { id }, data: { name }, select: ACCOUNT });
+  return res.status(200).json({ account });
 }

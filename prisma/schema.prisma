@@ -296,3 +296,12 @@ model Announcement {
   @@index([status])
   @@map("announcements")
 }
+
+/// Small server settings, such as the admin password's hash.
+model AppSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("app_settings")
+}

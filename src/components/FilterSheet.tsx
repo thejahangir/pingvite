@@ -1,7 +1,9 @@
 import React, { useRef } from 'react';
 import { SlidersHorizontal, Star, X } from 'lucide-react';
 import type { DateFilter } from '../lib/dateFilter';
+import type { CategoryDTO } from '../types/pingvite';
 import { chipClass, DateFilterChips } from './DateFilterChips';
+import { CategoryGrid } from './CategoryTiles';
 
 export type SortBy = 'date-asc' | 'price-asc' | 'price-desc';
 
@@ -23,6 +25,9 @@ interface FilterSheetProps {
   freeOnly: boolean;
   onlineOnly: boolean;
   sortBy: SortBy;
+  categories: CategoryDTO[];
+  /** A category's slug, or 'all'. */
+  selectedCategory: string;
   resultCount: number;
   /** Sets one URL filter, or clears it with null. */
   setFilter: (name: string, value: string | null) => void;
@@ -40,6 +45,8 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
   freeOnly,
   onlineOnly,
   sortBy,
+  categories,
+  selectedCategory,
   resultCount,
   setFilter,
   onDateChange,
@@ -48,6 +55,8 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   const active: Array<{ label: string; clear: () => void }> = [];
+  const category = categories.find((c) => c.slug === selectedCategory);
+  if (category) active.push({ label: category.name, clear: () => setFilter('category', null) });
   if (dateFilter !== 'any') {
     active.push({
       label:
@@ -104,7 +113,7 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
         ))}
         {active.length === 0 && (
           <span className="whitespace-nowrap text-xs font-medium text-black/55">
-            Any date · soonest first
+            All categories · any date · soonest first
           </span>
         )}
       </div>
@@ -134,6 +143,17 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
           </div>
 
           <div className="flex-1 space-y-6 overflow-y-auto px-5 py-5">
+            <fieldset>
+              <legend className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-black/55">
+                Category
+              </legend>
+              <CategoryGrid
+                categories={categories}
+                selected={selectedCategory}
+                onSelect={(slug) => setFilter('category', slug)}
+              />
+            </fieldset>
+
             <fieldset>
               <legend className="mb-2.5 text-xs font-extrabold uppercase tracking-wider text-black/55">
                 When
