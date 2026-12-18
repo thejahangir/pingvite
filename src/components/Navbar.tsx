@@ -1,22 +1,15 @@
 import React, { useCallback, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import {
-  ChevronDown,
-  MapPin,
-  Menu,
-  Search,
-  Sparkles,
-  Ticket,
-  User,
-  X,
-} from 'lucide-react';
+import { ChevronDown, Heart, MapPin, Menu, Sparkles, Ticket, User, X } from 'lucide-react';
 import { CityMenu } from './CityMenu';
+import { SearchBox } from './SearchBox';
+import { savedEvents } from '../lib/localList';
 import { PingviteLogo } from './PingviteLogo';
 import { usePingvite } from '../context/PingviteContext';
 
 export const Navbar: React.FC = () => {
-  const { events, selectedCity, setSelectedCity, searchQuery, setSearchQuery, user, setUser, bookings } =
-    usePingvite();
+  const { events, selectedCity, setSelectedCity, user, setUser, bookings } = usePingvite();
+  const savedCount = savedEvents.use().length;
   const [cityOpen, setCityOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -25,15 +18,6 @@ export const Navbar: React.FC = () => {
 
   const location = useLocation();
   const navigate = useNavigate();
-
-  const handleSearchSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (location.pathname !== '/' && location.pathname !== '/explore') {
-      navigate('/explore');
-    } else {
-      document.getElementById('upcoming-events')?.scrollIntoView();
-    }
-  };
 
   const handleCitySelect = (cityName: string) => {
     setSelectedCity(cityName);
@@ -95,30 +79,12 @@ export const Navbar: React.FC = () => {
           </div>
 
           {/* Center: Quick Search */}
-          <form
-            onSubmit={handleSearchSubmit}
-            className="hidden flex-1 max-w-md lg:flex items-center rounded-full border border-black/10 bg-[#F9F8F6] px-3.5 py-2 transition focus-within:border-[#fb6107] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#fb6107]/15"
-          >
-            <Search className="mr-2.5 h-4 w-4 shrink-0 text-black/50" />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search events, artists, venues..."
-              aria-label="Search events, artists, venues"
-              className="w-full bg-transparent text-sm text-black placeholder:text-black/45 focus:outline-none"
+          <div className="hidden max-w-md flex-1 lg:block">
+            <SearchBox
+              className="rounded-full border border-black/10 bg-[#F9F8F6] px-3.5 py-2 transition focus-within:border-[#fb6107] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#fb6107]/15"
+              inputClassName="text-sm placeholder:text-black/45"
             />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                className="ml-1 rounded-full p-0.5 text-black/50 hover:bg-black/5 hover:text-black"
-                aria-label="Clear search"
-              >
-                <X className="h-3.5 w-3.5" />
-              </button>
-            )}
-          </form>
+          </div>
 
           {/* Right: Nav Links & Auth/Profile */}
           <div className="flex items-center gap-1.5 sm:gap-2">
@@ -144,6 +110,26 @@ export const Navbar: React.FC = () => {
                 </span>
               </NavLink>
             </nav>
+
+            <NavLink
+              to="/saved"
+              aria-label={`Saved events${savedCount ? `, ${savedCount}` : ''}`}
+              title="Saved events"
+              className={({ isActive }) =>
+                `relative hidden h-10 w-10 items-center justify-center rounded-full border transition sm:inline-flex ${
+                  isActive
+                    ? 'border-[#fb6107] bg-[#fb6107]/10 text-[#e15403]'
+                    : 'border-black/10 bg-white text-black hover:border-[#fb6107]'
+                }`
+              }
+            >
+              <Heart className={`h-4 w-4 ${savedCount ? 'fill-[#fb6107] text-[#fb6107]' : ''}`} />
+              {savedCount > 0 && (
+                <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-black px-1 text-center text-[10px] font-extrabold leading-[18px] text-white">
+                  {savedCount}
+                </span>
+              )}
+            </NavLink>
 
             <button
               type="button"
@@ -176,22 +162,13 @@ export const Navbar: React.FC = () => {
         {/* Mobile Drawer */}
         {mobileOpen && (
           <div className="border-t border-black/10 bg-white px-4 py-4 sm:px-6 lg:px-8 min-[1180px]:hidden">
-            <form
-              onSubmit={(e) => {
-                handleSearchSubmit(e);
-                setMobileOpen(false);
-              }}
-              className="mb-3 flex items-center rounded-full border border-black/10 bg-[#F9F8F6] px-3.5 py-2.5 lg:hidden"
-            >
-              <Search className="mr-2 h-4 w-4 text-black/50" />
-              <input
-                type="search"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Search events, artists, venues..."
-                className="w-full bg-transparent text-sm text-black placeholder:text-black/45 focus:outline-none"
+            <div className="mb-3 lg:hidden">
+              <SearchBox
+                className="rounded-full border border-black/10 bg-[#F9F8F6] px-3.5 py-2.5"
+                inputClassName="text-base placeholder:text-black/45"
+                onDone={() => setMobileOpen(false)}
               />
-            </form>
+            </div>
 
             <div className="flex flex-col gap-1">
               <Link
@@ -221,6 +198,13 @@ export const Navbar: React.FC = () => {
                 className="rounded-xl px-3 py-2.5 text-sm font-semibold text-black hover:bg-[#F9F8F6]"
               >
                 My Ticket ({bookings.length})
+              </Link>
+              <Link
+                to="/saved"
+                onClick={() => setMobileOpen(false)}
+                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-black hover:bg-[#F9F8F6]"
+              >
+                Saved ({savedCount})
               </Link>
             </div>
           </div>

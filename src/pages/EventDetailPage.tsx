@@ -26,6 +26,8 @@ import {
 import type { TicketTierDTO } from '../types/pingvite';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { useCoverAccent } from '../lib/useCoverAccent';
+import { recentEvents } from '../lib/localList';
+import { SaveButton } from '../components/SaveButton';
 
 export const EventDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -36,6 +38,10 @@ export const EventDetailPage: React.FC = () => {
   const event = slug ? getEventBySlug(slug) : undefined;
   // The page takes its mood from the cover photo; buttons keep the brand orange.
   const cover = useCoverAccent(event?.coverImage);
+  // Remembered for "Pick up where you left off" on the home page.
+  useEffect(() => {
+    if (event) recentEvents.add(event.slug);
+  }, [event?.slug]); // eslint-disable-line react-hooks/exhaustive-deps
   // Only holds tiers the visitor has changed; selectedItems adds the default.
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [attendeeName, setAttendeeName] = useState(user.name);
@@ -197,14 +203,17 @@ export const EventDetailPage: React.FC = () => {
                 ? 'Back to events'
                 : 'All events'}
           </Link>
-          <button
-            type="button"
-            onClick={handleShare}
-            className="inline-flex items-center gap-1.5 rounded-full border border-black/12 bg-[#F9F8F6] px-4 py-1.5 text-xs font-bold text-black hover:border-[#fb6107]"
-          >
-            <Share2 className="h-3.5 w-3.5" />
-            {copiedLink ? 'Link Copied!' : 'Share Event'}
-          </button>
+          <div className="flex items-center gap-2">
+            <SaveButton event={event} withLabel className="min-h-8" />
+            <button
+              type="button"
+              onClick={handleShare}
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/12 bg-[#F9F8F6] px-4 py-1.5 text-xs font-bold text-black hover:border-[#fb6107]"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              {copiedLink ? 'Link Copied!' : 'Share Event'}
+            </button>
+          </div>
         </div>
       </div>
 

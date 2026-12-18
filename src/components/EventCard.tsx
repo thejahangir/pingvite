@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { BadgeCheck, Star } from 'lucide-react';
-import { motion } from 'framer-motion';
 import type { EventDTO } from '../types/pingvite';
 import { formatEventDate, formatMoney, getAvailability, getLowestPrice } from '../lib/format';
 import { FROM_LIST } from '../lib/navigation';
 import { CategoryIcon } from './CategoryIcon';
 import { PingButton } from './PingButton';
+import { SaveButton } from './SaveButton';
 
 interface EventCardProps {
   event: EventDTO;
@@ -42,11 +42,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event }) => {
   const badge = getStatusBadge(event);
 
   return (
-    <motion.article
-      whileHover={{ y: -4 }}
-      transition={{ duration: 0.2 }}
-      className="group relative flex flex-col overflow-hidden rounded-[22px] border border-black/10 bg-white shadow-editorial transition-shadow hover:shadow-editorial-hover"
-    >
+    <article className="group relative flex flex-col overflow-hidden rounded-[22px] border border-black/10 bg-white shadow-editorial transition duration-200 hover:-translate-y-1 hover:shadow-editorial-hover motion-reduce:hover:translate-y-0">
       <Link to={`/events/${event.slug}`} state={FROM_LIST} className="flex h-full flex-col">
         <div className="relative h-44 w-full overflow-hidden bg-[#F9F8F6]">
           {!imgError ? (
@@ -125,7 +121,10 @@ export const EventCard: React.FC<EventCardProps> = ({ event }) => {
           </div>
         </div>
       </Link>
-      {!soldOut && <PingButton event={event} className="absolute right-3 top-[130px]" />}
-    </motion.article>
+      <div className="absolute right-3 top-[130px] flex gap-1.5">
+        <SaveButton event={event} />
+        {!soldOut && <PingButton event={event} />}
+      </div>
+    </article>
   );
 };

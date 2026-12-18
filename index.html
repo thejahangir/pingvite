@@ -11,6 +11,8 @@
       name="description"
       content="Pingvite (pingvite.in) is the sunlit event discovery, instant ticketing, and invitation design platform for India and the Middle East."
     />
+    <!-- Event photos come from here; connecting early saves a round trip. -->
+    <link rel="preconnect" href="https://images.unsplash.com" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -19,7 +21,11 @@
     />
   </head>
   <body class="bg-white text-black antialiased selection:bg-[#f3de2c] selection:text-black">
-    <div id="root"></div>
+    <div id="root">
+      <!-- Shown until the app starts, so slow connections see the page shape at once. -->
+      <div style="height: 61px; border-bottom: 1px solid rgba(0, 0, 0, 0.1)"></div>
+      <div style="height: min(600px, 80vh); background: #1c1410"></div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

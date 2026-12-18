@@ -36,6 +36,12 @@
   animation: hero-progress linear forwards;
 }
 
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+
 @keyframes story-zoom {
   to {
     transform: scale(1.08);

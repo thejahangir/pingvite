@@ -65,6 +65,9 @@ const LANDMARKS: Record<string, string[]> = {
   ],
 };
 
+/** True when the city has its own drawing. */
+export const hasLandmark = (city: string) => city in LANDMARKS;
+
 export const CityLandmark: React.FC<{ city: string; className?: string }> = ({
   city,
   className = '',

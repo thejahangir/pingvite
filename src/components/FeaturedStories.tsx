@@ -7,6 +7,7 @@ import { describeEvent } from '../lib/format';
 import { FROM_LIST, KEEP_SCROLL } from '../lib/navigation';
 import { useSessionState } from '../lib/useSessionState';
 import { PingButton } from './PingButton';
+import { SaveButton } from './SaveButton';
 
 const STORY_MS = 6000;
 /** A press longer than this pauses the story instead of skipping it. */
@@ -323,6 +324,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
             <Ticket className="h-4 w-4" aria-hidden="true" />
             Book · {price}
           </Link>
+          <SaveButton event={event} className="min-h-[48px] min-w-[48px]" />
           <PingButton event={event} className="min-h-[48px] px-4" />
         </div>
       </div>

@@ -6,6 +6,7 @@ import { describeEvent } from '../lib/format';
 import { FROM_LIST } from '../lib/navigation';
 import { Underlined } from './BrushStroke';
 import { PingButton } from './PingButton';
+import { SaveButton } from './SaveButton';
 import { StoryBubbles } from './FeaturedStories';
 
 const LeadCard: React.FC<{ event: EventDTO; wide: boolean }> = ({ event, wide }) => {
@@ -51,7 +52,10 @@ const LeadCard: React.FC<{ event: EventDTO; wide: boolean }> = ({ event, wide })
           </div>
         </div>
       </Link>
-      <PingButton event={event} className="absolute right-5 top-5" />
+      <div className="absolute right-5 top-5 flex gap-1.5">
+        <SaveButton event={event} />
+        <PingButton event={event} />
+      </div>
     </div>
   );
 };
@@ -87,7 +91,10 @@ const CompactCard: React.FC<{ event: EventDTO }> = ({ event }) => {
           </div>
         </div>
       </Link>
-      <PingButton event={event} className="absolute bottom-3 left-3" />
+      <div className="absolute bottom-3 left-3 flex gap-1.5">
+        <SaveButton event={event} />
+        <PingButton event={event} />
+      </div>
     </div>
   );
 };

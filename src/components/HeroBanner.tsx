@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Calendar, MapPin } from 'lucide-react';
+import { ArrowRight, Calendar, Map as MapIcon, MapPin } from 'lucide-react';
 import type { EventDTO } from '../types/pingvite';
 import { describeEvent } from '../lib/format';
 import { FROM_LIST } from '../lib/navigation';
+import { getWhenLabel, isThisWeekend } from '../lib/when';
 import { BrushStroke } from './BrushStroke';
 import { MobileSearch } from './MobileSearch';
 
@@ -23,9 +24,28 @@ interface HeroBannerProps {
   events: EventDTO[];
   eventCount: number;
   cityCount: number;
+  /** What is on soon, such as "Tonight in Mumbai", with a way to list it. */
+  moment?: { label: string; count: number; onShow: () => void };
 }
 
-export const HeroBanner: React.FC<HeroBannerProps> = ({ events, eventCount, cityCount }) => {
+/** "Tonight in Mumbai", "This weekend in Dubai", or why the event is in the banner. */
+function cardKicker(event: EventDTO): string {
+  const when = getWhenLabel(event);
+  const place = event.isOnline ? 'online' : `in ${event.city}`;
+  if (when.kind === 'now') return `On now ${place}`;
+  if (when.kind === 'tonight' || when.kind === 'today' || when.kind === 'tomorrow') {
+    return `${when.short} ${place}`;
+  }
+  if (isThisWeekend(event)) return `This weekend ${place}`;
+  return event.isFeatured ? `Featured in ${event.category.name}` : event.category.name;
+}
+
+export const HeroBanner: React.FC<HeroBannerProps> = ({
+  events,
+  eventCount,
+  cityCount,
+  moment,
+}) => {
   const [activeId, setActiveId] = useState<string | null>(null);
   const active = events.find((e) => e.id === activeId) ?? events[0];
   const activeIndex = events.indexOf(active);
@@ -61,6 +81,17 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ events, eventCount, city
       {/* Boxed content */}
       <div className="mx-auto grid max-w-7xl grid-cols-1 gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:min-h-[600px] lg:grid-cols-12 lg:items-center lg:px-8">
         <div className="lg:col-span-7">
+          {moment && (
+            <button
+              type="button"
+              onClick={moment.onShow}
+              className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/15 py-1.5 pl-2.5 pr-3.5 text-xs font-bold text-white ring-1 ring-white/25 backdrop-blur-sm transition hover:bg-white/25 sm:text-sm"
+            >
+              <span className="h-2 w-2 rounded-full bg-[#7cb518]" aria-hidden="true" />
+              {moment.label} · {moment.count} {moment.count === 1 ? 'event' : 'events'}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+          )}
           <h1 className="text-[40px] font-extrabold leading-[1.08] tracking-tight sm:text-6xl lg:text-[68px]">
             Discover <span className="whitespace-nowrap">moments worth</span>{' '}
             <span className="whitespace-nowrap">
@@ -97,7 +128,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ events, eventCount, city
           </div>
 
           {cityCount > 0 && (
-            <p className="mt-6 flex items-center gap-2.5 text-sm font-semibold text-white/90">
+            <p className="mt-6 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-semibold text-white/90">
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#7cb518] ring-4 ring-[#7cb518]/35"
                 aria-hidden="true"
@@ -106,6 +137,13 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ events, eventCount, city
                 {eventCount} events live in {cityCount} {cityCount === 1 ? 'city' : 'cities'} right
                 now
               </span>
+              <Link
+                to="/explore?view=map"
+                className="inline-flex items-center gap-1 font-extrabold text-white underline decoration-[#7cb518] decoration-2 underline-offset-4 hover:decoration-white"
+              >
+                <MapIcon className="h-4 w-4" aria-hidden="true" />
+                See the map
+              </Link>
             </p>
           )}
         </div>
@@ -138,9 +176,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({ events, eventCount, city
                     key={event.id}
                     className={`col-start-1 row-start-1 flex min-w-0 flex-col px-5 transition-all duration-700 ease-out motion-reduce:transition-none sm:px-6 ${position}`}
                   >
-                    <span className="text-xs font-bold text-[#5c8001]">
-                      Featured in {event.category.name}
-                    </span>
+                    <span className="text-xs font-bold text-[#5c8001]">{cardKicker(event)}</span>
                     <h2 className="mt-1.5 line-clamp-2 text-xl font-extrabold leading-snug tracking-tight">
                       {event.title}
                     </h2>
