@@ -6,6 +6,21 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" />
+    <!-- Applies the saved or device theme before anything draws, so dark mode never flashes white. -->
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('pingvite_theme');
+          var dark =
+            saved === 'dark' ||
+            (saved !== 'light' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+          if (dark) {
+            document.documentElement.classList.add('dark');
+            document.querySelector('meta[name="theme-color"]').setAttribute('content', '#1a1816');
+          }
+        } catch (e) {}
+      })();
+    </script>
     <title>Pingvite — Discover Events, Book Tickets & Design Invitations | India & Middle East</title>
     <meta
       name="description"
@@ -23,7 +38,7 @@
   <body class="bg-white text-black antialiased selection:bg-[#f3de2c] selection:text-black">
     <div id="root">
       <!-- Shown until the app starts, so slow connections see the page shape at once. -->
-      <div style="height: 61px; border-bottom: 1px solid rgba(0, 0, 0, 0.1)"></div>
+      <div style="height: 61px; border-bottom: 1px solid rgb(var(--c-black) / 0.1)"></div>
       <div style="height: min(600px, 80vh); background: #1c1410"></div>
     </div>
     <script type="module" src="/src/main.tsx"></script>

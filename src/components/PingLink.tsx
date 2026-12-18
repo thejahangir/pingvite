@@ -25,14 +25,14 @@ export const PingLink: React.FC<{ slug: string }> = ({ slug }) => {
         value={url}
         aria-label="Link to your shortlist"
         onFocus={(e) => e.target.select()}
-        className="w-full rounded-xl border border-black/15 bg-[#F9F8F6] px-3.5 py-3 text-sm text-black focus:border-[#fb6107] focus:outline-none"
+        className="w-full rounded-xl border border-black/15 bg-cream px-3.5 py-3 text-sm text-black focus:border-[#fb6107] focus:outline-none"
       />
       <div className="mt-3 flex flex-wrap gap-2.5">
         <a
           href={`https://wa.me/?text=${encodeURIComponent(message)}`}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#fb6107] px-5 py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#e15403]"
+          className="inline-flex flex-1 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#fb6107] px-5 py-3 text-sm font-extrabold text-snow transition-colors hover:bg-[#e15403]"
         >
           <MessageCircle className="h-4 w-4" aria-hidden="true" />
           Send on WhatsApp

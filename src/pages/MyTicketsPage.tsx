@@ -71,12 +71,12 @@ export const MyTicketsPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F9F8F6] py-10 text-black">
+    <div className="min-h-screen bg-cream py-10 text-black">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         {/* Header */}
         <div className="no-print flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7cb518]/15 px-3 py-1 text-xs font-extrabold text-[#5c8001]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7cb518]/15 px-3 py-1 text-xs font-extrabold text-olive">
               <Ticket className="h-3.5 w-3.5" />
               Digital Passes
             </span>
@@ -93,7 +93,7 @@ export const MyTicketsPage: React.FC = () => {
               type="button"
               onClick={() => setTab('upcoming')}
               className={`rounded-full px-4 py-2 text-xs font-extrabold transition ${
-                tab === 'upcoming' ? 'bg-[#fb6107] text-white' : 'text-black/70 hover:text-black'
+                tab === 'upcoming' ? 'bg-[#fb6107] text-snow' : 'text-black/70 hover:text-black'
               }`}
             >
               Upcoming ({upcoming.length})
@@ -114,7 +114,7 @@ export const MyTicketsPage: React.FC = () => {
         {newBookingCode && (
           <div className="no-print mt-6 flex flex-wrap items-center justify-between gap-3 rounded-[20px] border border-[#7cb518]/40 bg-[#7cb518]/15 p-4">
             <div className="flex items-center gap-3">
-              <CheckCircle2 className="h-6 w-6 shrink-0 text-[#5c8001]" />
+              <CheckCircle2 className="h-6 w-6 shrink-0 text-olive" />
               <div>
                 <div className="text-sm font-extrabold text-black">
                   Booking Confirmed! Code: {newBookingCode}
@@ -124,7 +124,7 @@ export const MyTicketsPage: React.FC = () => {
                 </div>
               </div>
             </div>
-            <span className="rounded-full bg-[#7cb518] px-3 py-1 text-xs font-extrabold text-black">
+            <span className="rounded-full bg-[#7cb518] px-3 py-1 text-xs font-extrabold text-ink">
               Confirmed
             </span>
           </div>
@@ -145,7 +145,7 @@ export const MyTicketsPage: React.FC = () => {
             </p>
             <Link
               to="/"
-              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#fb6107] px-6 py-3 text-sm font-extrabold text-white hover:bg-[#e15403]"
+              className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#fb6107] px-6 py-3 text-sm font-extrabold text-snow hover:bg-[#e15403]"
             >
               Discover Events
             </Link>
@@ -161,12 +161,12 @@ export const MyTicketsPage: React.FC = () => {
                   className="overflow-hidden rounded-[24px] border border-black/10 bg-white shadow-editorial"
                 >
                   {/* Top Event Strip */}
-                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/8 bg-gradient-to-r from-[#FFF9F4] via-white to-[#F6FAEE] px-6 py-4">
+                  <div className="flex flex-wrap items-center justify-between gap-4 border-b border-black/8 bg-gradient-to-r from-warm via-white to-limewash px-6 py-4">
                     <div className="flex items-center gap-3">
-                      <span className="rounded-full bg-[#f3de2c] px-3 py-1 text-xs font-extrabold text-black">
+                      <span className="rounded-full bg-[#f3de2c] px-3 py-1 text-xs font-extrabold text-ink">
                         {booking.bookingCode}
                       </span>
-                      <span className="inline-flex items-center gap-1 rounded-full bg-[#7cb518]/15 px-2.5 py-1 text-xs font-bold text-[#5c8001]">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#7cb518]/15 px-2.5 py-1 text-xs font-bold text-olive">
                         <BadgeCheck className="h-3.5 w-3.5 text-[#7cb518]" />
                         {booking.status.toUpperCase()}
                       </span>
@@ -185,7 +185,7 @@ export const MyTicketsPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => downloadIcs(booking.id)}
-                        className="inline-flex items-center gap-1.5 rounded-full border border-black/12 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:border-[#5c8001]"
+                        className="inline-flex items-center gap-1.5 rounded-full border border-black/12 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:border-olive"
                       >
                         <Download className="h-3.5 w-3.5" />
                         .ICS
@@ -237,7 +237,7 @@ export const MyTicketsPage: React.FC = () => {
                               </span>
                             </div>
                             <div className="flex items-center gap-2 text-black/75">
-                              <MapPin className="h-4 w-4 shrink-0 text-[#5c8001]" />
+                              <MapPin className="h-4 w-4 shrink-0 text-olive" />
                               <span className="truncate font-semibold">
                                 {booking.event.venue}, {booking.event.city}
                               </span>
@@ -273,7 +273,7 @@ export const MyTicketsPage: React.FC = () => {
                         </div>
 
                         {/* QR Code Panel */}
-                        <div className="flex flex-col items-center justify-center rounded-2xl border border-black/10 bg-[#FAFAFA] p-4 md:col-span-4">
+                        <div className="flex flex-col items-center justify-center rounded-2xl border border-black/10 bg-canvas p-4 md:col-span-4">
                           <div className="rounded-xl bg-white p-3 shadow-sm">
                             <QRCodeSVG
                               value={ticket.qrCodeValue}
@@ -286,7 +286,7 @@ export const MyTicketsPage: React.FC = () => {
                           <span className="mt-2 font-mono text-[10px] font-bold tracking-wider text-black/60">
                             {ticket.qrCodeValue.slice(0, 24)}
                           </span>
-                          <span className="mt-0.5 text-[11px] font-extrabold text-[#5c8001]">
+                          <span className="mt-0.5 text-[11px] font-extrabold text-olive">
                             Scan at Entry Gate
                           </span>
                         </div>

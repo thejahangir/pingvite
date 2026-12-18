@@ -6,6 +6,7 @@ import { CITIES } from '../data/cities';
 import { FROM_LIST } from '../lib/navigation';
 import { getWhenLabel } from '../lib/when';
 import { CategoryIcon } from './CategoryIcon';
+import { usePresence } from '../lib/motion';
 
 const RECENT_KEY = 'pingvite_searches_v1';
 
@@ -138,6 +139,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({
   }, [query, recent, events, categories, searchQuery]);
 
   const showList = open && options.length > 0;
+  const list = usePresence(showList);
 
   /** Shows the list of events below, on this page or on Explore. */
   const showResults = () => {
@@ -267,12 +269,13 @@ export const SearchBox: React.FC<SearchBoxProps> = ({
         )}
       </div>
 
-      {showList && (
+      {list.mounted && (
         <ul
           id={listId}
           role="listbox"
           aria-label="Suggestions"
-          className="absolute inset-x-0 top-full z-50 mt-2 max-h-[min(70vh,460px)] overflow-y-auto rounded-2xl border border-black/10 bg-white p-1.5 text-left text-black shadow-editorial-hover"
+          data-state={list.state}
+          className="motion-pop origin-top absolute inset-x-0 top-full z-50 mt-2 max-h-[min(70vh,460px)] overflow-y-auto rounded-2xl border border-black/10 bg-white p-1.5 text-left text-black shadow-editorial-hover"
         >
           {!query && (
             <li
@@ -304,7 +307,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({
               onClick={() => choose(option)}
               onMouseMove={() => setActive(i)}
               className={`flex cursor-pointer items-center gap-3 rounded-xl px-3 py-2 ${
-                i === active ? 'bg-[#F9F8F6]' : ''
+                i === active ? 'bg-cream' : ''
               } ${option.kind === 'all' ? 'mt-1 border-t border-black/8 pt-2.5' : ''}`}
             >
               {option.kind === 'event' && (
@@ -315,12 +318,12 @@ export const SearchBox: React.FC<SearchBoxProps> = ({
                 />
               )}
               {option.kind === 'city' && (
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#FFF1E8] text-[#fb6107]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-warm text-[#fb6107]">
                   <MapPin className="h-4 w-4" aria-hidden="true" />
                 </span>
               )}
               {option.kind === 'category' && (
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-[#F4F9EA] text-[#5c8001]">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-limewash text-olive">
                   <CategoryIcon name={option.icon} className="h-4 w-4" />
                 </span>
               )}
@@ -333,7 +336,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({
               <span className="min-w-0">
                 <span
                   className={`block truncate text-sm ${
-                    option.kind === 'all' ? 'font-bold text-[#c24700]' : 'font-bold'
+                    option.kind === 'all' ? 'font-bold text-rust' : 'font-bold'
                   }`}
                 >
                   {option.label}

@@ -20,7 +20,7 @@ export const SavedPage: React.FC = () => {
   const past = saved.filter((e) => new Date(e.endTime).getTime() < now);
 
   return (
-    <div className="min-h-screen bg-[#F9F8F6] py-10 text-black">
+    <div className="min-h-screen bg-cream py-10 text-black">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <h1 className="text-3xl font-extrabold tracking-tight sm:text-4xl">
           Saved <Underlined>Events</Underlined>
@@ -38,7 +38,7 @@ export const SavedPage: React.FC = () => {
             </p>
             <Link
               to="/explore"
-              className="mt-6 inline-flex rounded-full bg-[#fb6107] px-6 py-3 text-sm font-bold text-white hover:bg-[#e15403]"
+              className="mt-6 inline-flex rounded-full bg-[#fb6107] px-6 py-3 text-sm font-bold text-snow hover:bg-[#e15403]"
             >
               Explore events
             </Link>
@@ -59,7 +59,7 @@ export const SavedPage: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => past.forEach((e) => savedEvents.remove(e.slug))}
-                    className="text-xs font-bold text-black/60 hover:text-[#c24700]"
+                    className="text-xs font-bold text-black/60 hover:text-rust"
                   >
                     Remove these
                   </button>

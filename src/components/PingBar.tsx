@@ -7,6 +7,7 @@ import { describeEvent } from '../lib/format';
 import { createPing, readName, rememberName } from '../lib/pings';
 import { MAX_PING_EVENTS, type EventDTO } from '../types/pingvite';
 import { PingLink } from './PingLink';
+import { closeDialogThen } from '../lib/motion';
 
 const ShareDialog: React.FC<{ events: EventDTO[]; onClose: () => void }> = ({
   events,
@@ -26,10 +27,11 @@ const ShareDialog: React.FC<{ events: EventDTO[]; onClose: () => void }> = ({
   }, []);
 
   // Once shared, the shortlist is done; the next one starts empty.
-  const close = () => {
-    if (slug) setPicks([]);
-    onClose();
-  };
+  const close = () =>
+    closeDialogThen(dialogRef.current, () => {
+      if (slug) setPicks([]);
+      onClose();
+    });
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,7 +56,7 @@ const ShareDialog: React.FC<{ events: EventDTO[]; onClose: () => void }> = ({
         close();
       }}
       onClick={(e) => e.target === e.currentTarget && close()}
-      className="m-auto w-[calc(100%-2rem)] max-w-md rounded-[24px] bg-white p-0 text-black shadow-2xl backdrop:bg-black/50"
+      className="motion-dialog m-auto w-[calc(100%-2rem)] max-w-md rounded-[24px] bg-white p-0 text-black shadow-2xl backdrop:bg-ink/50"
     >
       <div className="p-6">
         <div className="flex items-start justify-between gap-4">
@@ -81,7 +83,7 @@ const ShareDialog: React.FC<{ events: EventDTO[]; onClose: () => void }> = ({
             <Link
               to={`/ping/${slug}`}
               onClick={close}
-              className="mt-2 inline-block text-sm font-bold text-[#c24700] hover:underline"
+              className="mt-2 inline-block text-sm font-bold text-rust hover:underline"
             >
               Open the shortlist and vote yourself
             </Link>
@@ -132,14 +134,14 @@ const ShareDialog: React.FC<{ events: EventDTO[]; onClose: () => void }> = ({
               Friends will see who the link is from.
             </p>
             {error && (
-              <p role="alert" className="mt-3 text-sm font-bold text-[#b42318]">
+              <p role="alert" className="mt-3 text-sm font-bold text-danger">
                 {error}
               </p>
             )}
             <button
               type="submit"
               disabled={isSaving}
-              className="mt-5 w-full rounded-full bg-[#fb6107] px-6 py-3.5 text-sm font-extrabold text-white transition-colors hover:bg-[#e15403] disabled:opacity-60"
+              className="mt-5 w-full rounded-full bg-[#fb6107] px-6 py-3.5 text-sm font-extrabold text-snow transition-colors hover:bg-[#e15403] disabled:opacity-60"
             >
               {isSaving ? 'Creating your link…' : 'Create link'}
             </button>
@@ -164,8 +166,11 @@ export const PingBar: React.FC = () => {
   return (
     <>
       {/* Keeps the end of the page clear of the bar. */}
-      <div className="h-20 bg-[#F9F8F6]" aria-hidden="true" />
-      <div className="no-print pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-4">
+      <div className="h-20 bg-cream" aria-hidden="true" />
+      <div
+        data-state="open"
+        className="motion-sheet no-print pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-4"
+      >
         <div className="pointer-events-auto mx-auto flex max-w-xl items-center gap-2 rounded-full bg-black py-2 pl-3 pr-2 text-white shadow-2xl sm:gap-3">
           <div className="hidden shrink-0 -space-x-3 sm:flex">
             {picked.map((event) => (

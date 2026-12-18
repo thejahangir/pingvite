@@ -211,7 +211,8 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Featured events"
-      className="fixed inset-0 z-[100] bg-black text-white"
+      data-state="open"
+      className="motion-modal fixed inset-0 z-[100] bg-ink text-snow"
     >
       <div
         className="absolute inset-0 select-none overflow-hidden transition-transform duration-150"
@@ -235,21 +236,21 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
           style={{ animationPlayState: paused ? 'paused' : 'running' }}
           className="absolute inset-0 h-full w-full object-cover motion-safe:animate-[story-zoom_6s_linear_forwards]"
         />
-        <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-transparent to-black/90" />
+        <div className="absolute inset-0 bg-gradient-to-b from-ink/60 via-transparent to-ink/90" />
       </div>
 
       {/* Progress, one bar per story */}
       <div className="pointer-events-none absolute inset-x-0 top-0 flex gap-1 px-3 pt-[max(12px,env(safe-area-inset-top))]">
         {events.map((e, i) => (
-          <span key={e.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-white/35">
-            {i < index && <span className="block h-full w-full bg-white" />}
+          <span key={e.id} className="h-[3px] flex-1 overflow-hidden rounded-full bg-snow/35">
+            {i < index && <span className="block h-full w-full bg-snow" />}
             {i === index &&
               (reduceMotion ? (
-                <span className="block h-full w-full bg-white" />
+                <span className="block h-full w-full bg-snow" />
               ) : (
                 <span
                   key={event.id}
-                  className="hero-progress block h-full w-full origin-left bg-white"
+                  className="hero-progress block h-full w-full origin-left bg-snow"
                   style={{
                     animationDuration: `${STORY_MS}ms`,
                     animationPlayState: paused ? 'paused' : 'running',
@@ -262,7 +263,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
       </div>
 
       <div className="pointer-events-none absolute inset-x-0 top-0 flex items-center justify-between gap-3 px-4 pt-[max(28px,calc(env(safe-area-inset-top)+16px))]">
-        <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-extrabold text-[#5c8001]">
+        <span className="rounded-full bg-white/95 px-3 py-1 text-xs font-extrabold text-olive">
           {event.category.name}
         </span>
         <span className="sr-only" aria-live="polite">
@@ -273,7 +274,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
           type="button"
           onClick={onClose}
           aria-label="Close stories"
-          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-black/35 backdrop-blur-sm"
+          className="pointer-events-auto flex h-10 w-10 items-center justify-center rounded-full bg-ink/35 backdrop-blur-sm"
         >
           <X className="h-5 w-5" />
         </button>
@@ -285,7 +286,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
         onClick={previous}
         disabled={index === 0}
         aria-label="Previous story"
-        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-1/2 focus:rounded-full focus:bg-black/50 focus:p-2"
+        className="sr-only focus:not-sr-only focus:absolute focus:left-3 focus:top-1/2 focus:rounded-full focus:bg-ink/50 focus:p-2"
       >
         <ChevronLeft className="h-5 w-5" />
       </button>
@@ -293,7 +294,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
         type="button"
         onClick={next}
         aria-label="Next story"
-        className="sr-only focus:not-sr-only focus:absolute focus:right-3 focus:top-1/2 focus:rounded-full focus:bg-black/50 focus:p-2"
+        className="sr-only focus:not-sr-only focus:absolute focus:right-3 focus:top-1/2 focus:rounded-full focus:bg-ink/50 focus:p-2"
       >
         <ChevronRight className="h-5 w-5" />
       </button>
@@ -304,7 +305,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
         }`}
       >
         <h2 className="text-[28px] font-extrabold leading-tight tracking-tight">{event.title}</h2>
-        <p className="mt-2 line-clamp-2 text-sm text-white/85">{event.description}</p>
+        <p className="mt-2 line-clamp-2 text-sm text-snow/85">{event.description}</p>
         <div className="mt-3 flex flex-col gap-1.5 text-sm font-semibold">
           <span className="flex items-center gap-2">
             <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -319,7 +320,7 @@ const StoryViewer: React.FC<StoryViewerProps> = ({
           <Link
             to={`/events/${event.slug}`}
             state={FROM_LIST}
-            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#fb6107] px-5 py-3.5 text-sm font-extrabold text-white hover:bg-[#e15403]"
+            className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#fb6107] px-5 py-3.5 text-sm font-extrabold text-snow hover:bg-[#e15403]"
           >
             <Ticket className="h-4 w-4" aria-hidden="true" />
             Book · {price}

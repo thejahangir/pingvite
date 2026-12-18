@@ -16,7 +16,7 @@ const LeadCard: React.FC<{ event: EventDTO; wide: boolean }> = ({ event, wide })
       <Link
         to={`/events/${event.slug}`}
         state={FROM_LIST}
-        className={`group relative flex w-full min-h-[380px] items-end overflow-hidden rounded-[24px] bg-black shadow-editorial sm:min-h-[440px]`}
+        className={`group relative flex w-full min-h-[380px] items-end overflow-hidden rounded-[24px] bg-ink shadow-editorial sm:min-h-[440px]`}
       >
         <img
           src={event.coverImage}
@@ -24,15 +24,15 @@ const LeadCard: React.FC<{ event: EventDTO; wide: boolean }> = ({ event, wide })
           loading="lazy"
           className="absolute inset-0 h-full w-full object-cover transition duration-500 group-hover:scale-105"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent" />
-        <div className="relative w-full p-5 text-white sm:p-8">
-          <span className="inline-block rounded-full bg-white px-3 py-1 text-xs font-bold text-[#5c8001]">
+        <div className="absolute inset-0 bg-gradient-to-t from-ink/90 via-ink/45 to-transparent" />
+        <div className="relative w-full p-5 text-snow sm:p-8">
+          <span className="inline-block rounded-full bg-white px-3 py-1 text-xs font-bold text-olive">
             {event.category.name}
           </span>
           <h3 className="mt-3 max-w-xl text-2xl font-extrabold leading-tight tracking-tight sm:text-3xl">
             {event.title}
           </h3>
-          <p className="mt-2 line-clamp-2 max-w-xl text-sm text-white/90">{event.description}</p>
+          <p className="mt-2 line-clamp-2 max-w-xl text-sm text-snow/90">{event.description}</p>
           <div className="mt-4 flex flex-col gap-1.5 text-sm font-semibold">
             <span className="flex items-center gap-2">
               <Calendar className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -69,7 +69,7 @@ const CompactCard: React.FC<{ event: EventDTO }> = ({ event }) => {
         state={FROM_LIST}
         className="group flex min-h-[128px] w-full overflow-hidden rounded-[20px] border border-black/10 bg-white shadow-editorial transition-shadow hover:shadow-editorial-hover"
       >
-        <div className="relative w-28 shrink-0 overflow-hidden bg-[#F9F8F6] sm:w-40">
+        <div className="relative w-28 shrink-0 overflow-hidden bg-cream sm:w-40">
           <img
             src={event.coverImage}
             alt=""
@@ -78,7 +78,7 @@ const CompactCard: React.FC<{ event: EventDTO }> = ({ event }) => {
           />
         </div>
         <div className="flex min-w-0 flex-1 flex-col justify-center p-4">
-          <span className="text-xs font-bold text-[#5c8001]">{event.category.name}</span>
+          <span className="text-xs font-bold text-olive">{event.category.name}</span>
           <h3 className="mt-1 line-clamp-2 shrink-0 text-base font-extrabold leading-snug text-black transition group-hover:text-[#fb6107]">
             {event.title}
           </h3>

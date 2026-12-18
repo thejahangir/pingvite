@@ -23,10 +23,18 @@ interface CityMenuProps {
   selected: string;
   onSelect: (city: string) => void;
   onClose: () => void;
+  /** "closed" while the menu animates away. */
+  state?: 'open' | 'closed';
 }
 
 /** City picker: a mega menu on desktop and a full-screen sheet on smaller screens. */
-export const CityMenu: React.FC<CityMenuProps> = ({ events, selected, onSelect, onClose }) => {
+export const CityMenu: React.FC<CityMenuProps> = ({
+  events,
+  selected,
+  onSelect,
+  onClose,
+  state = 'open',
+}) => {
   const [query, setQuery] = useState('');
   const panelRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
@@ -85,7 +93,7 @@ export const CityMenu: React.FC<CityMenuProps> = ({ events, selected, onSelect, 
         onClick={() => onSelect(name)}
         className={`flex w-full items-center justify-between gap-2 rounded-lg px-2 py-1 text-left text-sm transition min-h-10 lg:min-h-[34px] ${
           active
-            ? 'bg-[#fb6107]/10 font-bold text-[#c24700]'
+            ? 'bg-[#fb6107]/10 font-bold text-rust'
             : count > 0
               ? 'font-bold text-black hover:bg-[#fb6107]/10'
               : 'font-medium text-black/70 hover:bg-[#fb6107]/10 hover:text-black'
@@ -101,7 +109,7 @@ export const CityMenu: React.FC<CityMenuProps> = ({ events, selected, onSelect, 
         ) : (
           count > 0 && (
             <span
-              className="shrink-0 rounded-full bg-[#7cb518]/20 px-2 py-0.5 text-[11px] font-extrabold text-[#3f5800]"
+              className="shrink-0 rounded-full bg-[#7cb518]/20 px-2 py-0.5 text-[11px] font-extrabold text-olive-deep"
               aria-label={countLabel(count)}
             >
               {count}
@@ -124,7 +132,8 @@ export const CityMenu: React.FC<CityMenuProps> = ({ events, selected, onSelect, 
   return (
     <>
       <div
-        className="no-print fixed inset-0 z-[39] hidden bg-black/30 lg:block"
+        data-state={state}
+        className="motion-fade no-print fixed inset-0 z-[39] hidden bg-ink/30 lg:block"
         onClick={onClose}
         aria-hidden="true"
       />
@@ -133,7 +142,8 @@ export const CityMenu: React.FC<CityMenuProps> = ({ events, selected, onSelect, 
         role="dialog"
         aria-label="Choose your city"
         tabIndex={-1}
-        className="no-print fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-white focus:outline-none lg:bottom-auto lg:top-[65px] lg:z-[41] lg:max-h-[calc(100vh-85px)] lg:rounded-b-[28px] lg:shadow-2xl"
+        data-state={state}
+        className="motion-drop no-print fixed inset-0 z-50 overflow-y-auto overscroll-contain bg-white focus:outline-none lg:bottom-auto lg:top-[65px] lg:z-[41] lg:max-h-[calc(100vh-85px)] lg:rounded-b-[28px] lg:shadow-2xl"
       >
         <div className="mx-auto max-w-7xl px-4 pb-8 sm:px-6 lg:px-8 lg:pb-7">
           {/* Search */}
@@ -156,7 +166,7 @@ export const CityMenu: React.FC<CityMenuProps> = ({ events, selected, onSelect, 
                   e.preventDefault();
                   if (matches[0]) onSelect(matches[0].name);
                 }}
-                className="flex flex-1 items-center rounded-full border border-black/15 bg-[#F9F8F6] px-4 py-2.5 focus-within:border-[#fb6107] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#fb6107]/15"
+                className="flex flex-1 items-center rounded-full border border-black/15 bg-cream px-4 py-2.5 focus-within:border-[#fb6107] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#fb6107]/15"
               >
                 <Search className="mr-2.5 h-4 w-4 shrink-0 text-black/50" aria-hidden="true" />
                 <input
@@ -176,7 +186,7 @@ export const CityMenu: React.FC<CityMenuProps> = ({ events, selected, onSelect, 
                 className={`inline-flex shrink-0 items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-sm font-bold transition ${
                   selected === ALL
                     ? 'border-black bg-black text-white'
-                    : 'border-black/15 bg-white text-black hover:border-[#fb6107] hover:text-[#c24700]'
+                    : 'border-black/15 bg-white text-black hover:border-[#fb6107] hover:text-rust'
                 }`}
               >
                 <Globe className="h-4 w-4" aria-hidden="true" />
@@ -217,8 +227,8 @@ export const CityMenu: React.FC<CityMenuProps> = ({ events, selected, onSelect, 
                       onClick={() => onSelect(name)}
                       className={`group flex flex-col items-center rounded-2xl border px-2 pb-3 pt-3.5 text-center transition ${
                         active
-                          ? 'border-[#fb6107] bg-[#FFF3E9] text-[#fb6107]'
-                          : 'border-transparent bg-[#F9F8F6] text-[#2b2b2b] hover:border-[#fb6107]/50 hover:bg-[#FFF3E9] hover:text-[#fb6107]'
+                          ? 'border-[#fb6107] bg-warm text-[#fb6107]'
+                          : 'border-transparent bg-cream text-black/85 hover:border-[#fb6107]/50 hover:bg-warm hover:text-[#fb6107]'
                       }`}
                     >
                       <CityLandmark
@@ -249,7 +259,7 @@ export const CityMenu: React.FC<CityMenuProps> = ({ events, selected, onSelect, 
                 </section>
                 <section
                   aria-label="Middle East"
-                  className="-mx-2 rounded-[20px] bg-[#FFF8EC] p-4 lg:mx-0 lg:-mt-2 lg:pt-2"
+                  className="-mx-2 rounded-[20px] bg-warm p-4 lg:mx-0 lg:-mt-2 lg:pt-2"
                 >
                   <h2 className="mb-3 px-2 text-lg font-extrabold text-black">Middle East</h2>
                   <div className="grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-3">

@@ -125,7 +125,7 @@ export const InvitationCard = React.forwardRef<HTMLDivElement, InvitationCardPro
             {message || 'Add your personal invitation message here.'}
           </p>
 
-          <div className="mt-8 grid grid-cols-1 gap-4 rounded-[20px] bg-[#F9F8F6] p-5 sm:grid-cols-2">
+          <div className="mt-8 grid grid-cols-1 gap-4 rounded-[20px] bg-cream p-5 sm:grid-cols-2">
             {infoTile(<Calendar className="h-5 w-5" />, 'When', dateText || 'Date & Time')}
             {infoTile(<MapPin className="h-5 w-5" />, 'Where', venueText || 'Venue Location')}
           </div>
@@ -135,7 +135,7 @@ export const InvitationCard = React.forwardRef<HTMLDivElement, InvitationCardPro
               {seats && (
                 <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <span className="text-lg font-extrabold text-black">{seats.price}</span>
-                  <span className="text-xs font-bold text-[#5c8001]">{seats.spots}</span>
+                  <span className="text-xs font-bold text-olive">{seats.spots}</span>
                 </div>
               )}
               <div className="flex flex-wrap items-center gap-3">
@@ -143,7 +143,7 @@ export const InvitationCard = React.forwardRef<HTMLDivElement, InvitationCardPro
                   <Link
                     to={`/events/${event.slug}`}
                     state={FROM_INVITE}
-                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#fb6107] px-7 py-3.5 text-sm font-extrabold text-white shadow-md transition hover:bg-[#e15403] sm:flex-none"
+                    className="inline-flex flex-1 items-center justify-center gap-2 rounded-full bg-[#fb6107] px-7 py-3.5 text-sm font-extrabold text-snow shadow-md transition hover:bg-[#e15403] sm:flex-none"
                   >
                     <Ticket className="h-4 w-4" />
                     Book my seat
@@ -157,7 +157,7 @@ export const InvitationCard = React.forwardRef<HTMLDivElement, InvitationCardPro
                     aria-pressed={rsvpSent}
                     className={`inline-flex flex-1 items-center justify-center gap-2 rounded-full px-7 py-3.5 text-sm font-extrabold transition sm:flex-none ${
                       seats?.canBook
-                        ? 'border-2 bg-white text-black hover:bg-[#F9F8F6]'
+                        ? 'border-2 bg-white text-black hover:bg-cream'
                         : 'shadow-md hover:opacity-90'
                     } disabled:cursor-default`}
                     style={

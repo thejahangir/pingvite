@@ -45,7 +45,7 @@ export const InvitePage: React.FC = () => {
 
   if (isPending && !invitation) {
     return (
-      <div className="min-h-[70vh] bg-[#F9F8F6] px-4 py-10 sm:py-14">
+      <div className="min-h-[70vh] bg-cream px-4 py-10 sm:py-14">
         <div className="mx-auto h-[460px] max-w-2xl animate-pulse rounded-[28px] bg-white" />
       </div>
     );
@@ -64,7 +64,7 @@ export const InvitePage: React.FC = () => {
         </p>
         <Link
           to="/"
-          className="mt-6 inline-flex rounded-full bg-[#fb6107] px-6 py-3 text-sm font-bold text-white hover:bg-[#e15403]"
+          className="mt-6 inline-flex rounded-full bg-[#fb6107] px-6 py-3 text-sm font-bold text-snow hover:bg-[#e15403]"
         >
           Find events on Pingvite
         </Link>
@@ -100,7 +100,7 @@ export const InvitePage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F9F8F6] py-10 text-black sm:py-14">
+    <div className="min-h-screen bg-cream py-10 text-black sm:py-14">
       <div className="mx-auto max-w-2xl px-4 sm:px-6">
         <InvitationCard
           templateName={template.name}

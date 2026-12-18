@@ -327,7 +327,7 @@ export const CityMap: React.FC<CityMapProps> = ({
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#F4F9EA] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[#3f5800]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-limewash px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-olive-deep">
               <MapIcon className="h-3 w-3" aria-hidden="true" />
               City map
             </span>
@@ -343,7 +343,7 @@ export const CityMap: React.FC<CityMapProps> = ({
               type="button"
               onClick={locate}
               disabled={locating}
-              className="inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-bold text-black transition hover:border-[#fb6107] hover:text-[#c24700] disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/15 bg-white px-4 py-2 text-xs font-bold text-black transition hover:border-[#fb6107] hover:text-rust disabled:opacity-60"
             >
               <LocateFixed className="h-4 w-4" aria-hidden="true" />
               {locating ? 'Finding you…' : 'Near me'}
@@ -387,12 +387,12 @@ export const CityMap: React.FC<CityMapProps> = ({
           <div className="lg:col-span-8">
             <div
               ref={frameRef}
-              className="relative aspect-square overflow-hidden rounded-[24px] border border-black/10 bg-[#FBF6EA] sm:aspect-[16/10]"
+              className="relative aspect-square overflow-hidden rounded-[24px] border border-black/10 bg-paper sm:aspect-[16/10]"
             >
               <svg
                 viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`}
                 preserveAspectRatio="xMidYMid slice"
-                className="absolute inset-0 h-full w-full"
+                className="absolute inset-0 h-full w-full text-black"
                 aria-hidden="true"
               >
                 <defs>
@@ -400,7 +400,7 @@ export const CityMap: React.FC<CityMapProps> = ({
                     <path d={SEA_PATH} />
                   </clipPath>
                   <pattern id="map-paper" width="0.6" height="0.6" patternUnits="userSpaceOnUse">
-                    <circle cx="0.3" cy="0.3" r="0.045" fill="#000" fillOpacity="0.07" />
+                    <circle cx="0.3" cy="0.3" r="0.045" fill="currentColor" fillOpacity="0.07" />
                   </pattern>
                 </defs>
                 <rect
@@ -408,7 +408,7 @@ export const CityMap: React.FC<CityMapProps> = ({
                   fill="url(#map-paper)"
                 />
                 {/* Lines of latitude and longitude every 5 degrees */}
-                <g stroke="#000" strokeOpacity="0.06" strokeDasharray="3 5">
+                <g stroke="currentColor" strokeOpacity="0.07" strokeDasharray="3 5">
                   {Array.from({ length: 14 }, (_, i) => 35 + i * 5).map((lon) => (
                     <line
                       key={`lon${lon}`}
@@ -430,18 +430,18 @@ export const CityMap: React.FC<CityMapProps> = ({
                     />
                   ))}
                 </g>
-                <path d={SEA_PATH} fill="#DDEEF1" />
+                <path d={SEA_PATH} style={{ fill: 'var(--map-sea)' }} />
                 {/* Ripples along the shore, drawn only on the water */}
                 <g clipPath="url(#map-sea)" fill="none">
                   <path
                     d={SEA_PATH}
-                    stroke="#C9E2E8"
+                    style={{ stroke: 'var(--map-ripple)' }}
                     strokeWidth="26"
                     vectorEffect="non-scaling-stroke"
                   />
                   <path
                     d={SEA_PATH}
-                    stroke="#B5D6DE"
+                    style={{ stroke: 'var(--map-ripple-dots)' }}
                     strokeWidth="10"
                     strokeDasharray="1 6"
                     strokeLinecap="round"
@@ -451,7 +451,7 @@ export const CityMap: React.FC<CityMapProps> = ({
                 <path
                   d={SEA_PATH}
                   fill="none"
-                  stroke="#6E9AA6"
+                  style={{ stroke: 'var(--map-coast)' }}
                   strokeWidth="1.3"
                   strokeLinejoin="round"
                   vectorEffect="non-scaling-stroke"
@@ -460,8 +460,7 @@ export const CityMap: React.FC<CityMapProps> = ({
                   <path
                     key={d}
                     d={d}
-                    fill="#FBF6EA"
-                    stroke="#6E9AA6"
+                    style={{ fill: 'rgb(var(--c-paper))', stroke: 'var(--map-coast)' }}
                     strokeWidth="1.3"
                     strokeLinejoin="round"
                     vectorEffect="non-scaling-stroke"
@@ -476,8 +475,8 @@ export const CityMap: React.FC<CityMapProps> = ({
                       cx={x}
                       cy={y}
                       r={box.w / 260}
-                      fill="#000"
-                      fillOpacity="0.22"
+                      fill="currentColor"
+                      fillOpacity="0.25"
                     />
                   );
                 })}
@@ -489,7 +488,7 @@ export const CityMap: React.FC<CityMapProps> = ({
                   <span
                     key={l.name}
                     aria-hidden="true"
-                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[10px] font-semibold uppercase italic tracking-[0.25em] text-[#55838F] sm:text-[11px]"
+                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-1/2 whitespace-nowrap text-[10px] font-semibold uppercase italic tracking-[0.25em] text-sea-ink sm:text-[11px]"
                     style={{ left, top }}
                   >
                     {l.name}
@@ -504,7 +503,7 @@ export const CityMap: React.FC<CityMapProps> = ({
                   aria-hidden="true"
                 >
                   <span className="absolute h-8 w-8 animate-ping rounded-full bg-[#7cb518]/40 motion-reduce:animate-none" />
-                  <span className="h-3.5 w-3.5 rounded-full border-2 border-white bg-[#5c8001] shadow" />
+                  <span className="h-3.5 w-3.5 rounded-full border-2 border-white bg-olive shadow" />
                 </span>
               )}
 
@@ -541,7 +540,7 @@ export const CityMap: React.FC<CityMapProps> = ({
                           : 'bg-white text-black ring-black/10 group-hover:ring-black/30'
                       }`}
                     >
-                      <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#fb6107] px-1.5 text-[11px] text-white">
+                      <span className="flex h-6 min-w-6 items-center justify-center rounded-full bg-[#fb6107] px-1.5 text-[11px] text-snow">
                         {count}
                       </span>
                       {pin.city}
@@ -602,7 +601,7 @@ export const CityMap: React.FC<CityMapProps> = ({
                     <button
                       type="button"
                       onClick={() => pick({ window: 'soon' })}
-                      className="font-bold text-[#c24700] underline underline-offset-2"
+                      className="font-bold text-rust underline underline-offset-2"
                     >
                       See the next 30 days
                     </button>
@@ -622,7 +621,7 @@ export const CityMap: React.FC<CityMapProps> = ({
           <div className="lg:col-span-4">
             {chosen ? (
               <div
-                className="flex h-full flex-col rounded-[24px] border border-black/10 bg-[#F9F8F6] p-5"
+                className="flex h-full flex-col rounded-[24px] border border-black/10 bg-cream p-5"
                 aria-live="polite"
               >
                 <div className="flex items-end justify-between gap-3">
@@ -630,7 +629,7 @@ export const CityMap: React.FC<CityMapProps> = ({
                     <h3 className="text-xl font-extrabold tracking-tight text-black">
                       {chosenName}
                     </h3>
-                    <p className="mt-0.5 text-xs font-bold text-[#5c8001]">
+                    <p className="mt-0.5 text-xs font-bold text-olive">
                       {chosenEvents.length} {chosenEvents.length === 1 ? 'event' : 'events'}{' '}
                       {windowInfo.phrase}
                     </p>
@@ -657,7 +656,7 @@ export const CityMap: React.FC<CityMapProps> = ({
                             className="h-16 w-16 shrink-0 rounded-xl object-cover"
                           />
                           <span className="flex min-w-0 flex-col justify-center">
-                            <span className="line-clamp-2 text-sm font-extrabold leading-snug text-black group-hover:text-[#c24700]">
+                            <span className="line-clamp-2 text-sm font-extrabold leading-snug text-black group-hover:text-rust">
                               {event.title}
                             </span>
                             <span className="mt-0.5 truncate text-xs text-black/60">
@@ -673,7 +672,7 @@ export const CityMap: React.FC<CityMapProps> = ({
                 <button
                   type="button"
                   onClick={() => onShowCity(chosen.city, windowId)}
-                  className="mt-4 inline-flex items-center justify-center gap-1.5 self-start py-1 text-sm font-bold text-[#c24700] hover:underline lg:mt-auto lg:pt-4"
+                  className="mt-4 inline-flex items-center justify-center gap-1.5 self-start py-1 text-sm font-bold text-rust hover:underline lg:mt-auto lg:pt-4"
                 >
                   {chosenEvents.length > 3
                     ? `See all ${chosen.events.filter((e) => e.city === chosen.city).length} in ${chosen.city}`

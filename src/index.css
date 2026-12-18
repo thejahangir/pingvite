@@ -3,17 +3,215 @@
 @tailwind utilities;
 
 @layer base {
+  /* Theme colours as RGB channels, so Tailwind opacity modifiers still work. */
+  :root {
+    color-scheme: light;
+    --c-white: 255 255 255;
+    --c-black: 0 0 0;
+    --c-cream: 249 248 246;
+    --c-canvas: 250 250 250;
+    --c-limewash: 244 249 234;
+    --c-warm: 255 247 238;
+    --c-paper: 251 246 234;
+    --c-olive: 92 128 1;
+    --c-olive-deep: 63 88 0;
+    --c-rust: 194 71 0;
+    --c-danger: 180 35 24;
+    --c-sea-ink: 85 131 143;
+    /* City map */
+    --map-sea: #ddeef1;
+    --map-ripple: #c9e2e8;
+    --map-ripple-dots: #b5d6de;
+    --map-coast: #6e9aa6;
+  }
+
+  /* Warm darks rather than pure black, so the brand orange and lime keep their glow. */
+  html.dark {
+    color-scheme: dark;
+    --c-white: 26 24 22;
+    --c-black: 245 240 232;
+    --c-cream: 17 16 14;
+    --c-canvas: 17 16 14;
+    --c-limewash: 29 37 18;
+    --c-warm: 40 28 18;
+    --c-paper: 33 30 26;
+    --c-olive: 156 207 63;
+    --c-olive-deep: 181 224 97;
+    --c-rust: 255 138 76;
+    --c-danger: 255 116 99;
+    --c-sea-ink: 143 190 201;
+    --map-sea: #14262c;
+    --map-ripple: #19313a;
+    --map-ripple-dots: #234450;
+    --map-coast: #4f7f8c;
+  }
+
   html {
     font-family: 'Plus Jakarta Sans', Inter, system-ui, -apple-system, sans-serif;
-    color: #000000;
-    background-color: #ffffff;
+    color: rgb(var(--c-black));
+    background-color: rgb(var(--c-white));
     scroll-behavior: smooth;
   }
 
   body {
     margin: 0;
-    color: #000000;
-    background-color: #ffffff;
+    color: rgb(var(--c-black));
+    background-color: rgb(var(--c-white));
+  }
+}
+
+/* Set for a moment while the theme changes, so colours switch at once. */
+.theme-switching,
+.theme-switching * {
+  transition: none !important;
+}
+
+/* ---------- Motion ----------
+   One set of timings for every menu, panel, dialog and accordion.
+   Opening eases out; closing is quicker and eases in.
+   A panel gets a motion-* class and data-state="open|closed" (see usePresence). */
+:root {
+  --motion-in: 200ms;
+  --motion-out: 150ms;
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+}
+
+.motion-pop,
+.motion-drop,
+.motion-modal,
+.motion-fade,
+.motion-sheet,
+.motion-collapse {
+  transition-property: opacity, transform, grid-template-rows;
+  transition-duration: var(--motion-in);
+  transition-timing-function: var(--ease-out);
+}
+:is(.motion-pop, .motion-drop, .motion-modal, .motion-fade, .motion-sheet, .motion-collapse)[data-state='closed'] {
+  transition-duration: var(--motion-out);
+  transition-timing-function: var(--ease-in);
+  pointer-events: none;
+}
+
+/* Small menus under a button: user menu, search suggestions. */
+.motion-pop[data-state='closed'] {
+  opacity: 0;
+  transform: translateY(-6px) scale(0.97);
+}
+/* Large panels that drop from the header: city menu. */
+.motion-drop[data-state='closed'] {
+  opacity: 0;
+  transform: translateY(-12px);
+}
+/* Centred windows: profile. */
+.motion-modal[data-state='closed'] {
+  opacity: 0;
+  transform: translateY(12px) scale(0.96);
+}
+/* Dimmed backdrops. */
+.motion-fade[data-state='closed'] {
+  opacity: 0;
+}
+/* Bars and sheets from the bottom edge. */
+.motion-sheet[data-state='closed'] {
+  transform: translateY(100%);
+}
+/* Height open and shut: phone menu, FAQ answers. */
+.motion-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+}
+.motion-collapse > * {
+  min-height: 0;
+  overflow: hidden;
+}
+.motion-collapse[data-state='closed'] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+/* Once open, stop clipping, so a menu inside (search suggestions) can hang below. */
+.motion-collapse[data-state='open'] > * {
+  animation: motion-unclip 0s var(--motion-in) forwards;
+}
+@keyframes motion-unclip {
+  to {
+    overflow: visible;
+  }
+}
+
+/* The same start points, for panels that have just been added to the page. */
+@starting-style {
+  .motion-pop[data-state='open'] {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.97);
+  }
+  .motion-drop[data-state='open'] {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+  .motion-modal[data-state='open'] {
+    opacity: 0;
+    transform: translateY(12px) scale(0.96);
+  }
+  .motion-fade[data-state='open'] {
+    opacity: 0;
+  }
+  .motion-sheet[data-state='open'] {
+    transform: translateY(100%);
+  }
+  .motion-collapse[data-state='open'] {
+    grid-template-rows: 0fr;
+    opacity: 0;
+  }
+}
+
+/* Native <dialog>s open and close with showModal() and close(). */
+dialog.motion-dialog,
+dialog.motion-dialog::backdrop {
+  transition-property: opacity, transform, overlay, display;
+  transition-behavior: allow-discrete;
+  transition-duration: var(--motion-out);
+  transition-timing-function: var(--ease-in);
+  opacity: 0;
+}
+dialog.motion-dialog {
+  transform: translateY(12px) scale(0.96);
+}
+dialog.motion-dialog.motion-dialog-sheet {
+  opacity: 1;
+  transform: translateY(100%);
+}
+dialog.motion-dialog[open],
+dialog.motion-dialog[open]::backdrop {
+  opacity: 1;
+  transform: none;
+  transition-duration: var(--motion-in);
+  transition-timing-function: var(--ease-out);
+}
+@starting-style {
+  dialog.motion-dialog[open],
+  dialog.motion-dialog[open]::backdrop {
+    opacity: 0;
+  }
+  dialog.motion-dialog[open] {
+    transform: translateY(12px) scale(0.96);
+  }
+  dialog.motion-dialog.motion-dialog-sheet[open] {
+    opacity: 1;
+    transform: translateY(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motion-pop,
+  .motion-drop,
+  .motion-modal,
+  .motion-fade,
+  .motion-sheet,
+  .motion-collapse,
+  dialog.motion-dialog,
+  dialog.motion-dialog::backdrop {
+    transition-duration: 1ms !important;
   }
 }
 
@@ -36,11 +234,6 @@
   animation: hero-progress linear forwards;
 }
 
-@keyframes sheet-up {
-  from {
-    transform: translateY(100%);
-  }
-}
 
 @keyframes story-zoom {
   to {

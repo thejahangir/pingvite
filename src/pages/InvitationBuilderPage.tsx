@@ -8,6 +8,7 @@ import { Underlined } from '../components/BrushStroke';
 import { InvitationCard, describeSeats, getTextOn } from '../components/InvitationCard';
 import type { InvitationTemplate } from '../types/pingvite';
 import { formatEventDate } from '../lib/format';
+import { Select } from '../components/Select';
 
 const PALETTE_SWATCHES = [
   { name: 'Vibrant Tangerine', hex: '#fb6107', textOnBg: '#FFFFFF' },
@@ -155,12 +156,12 @@ export const InvitationBuilderPage: React.FC = () => {
   if (legacyInvite) return <Navigate to={`/invite/${encodeURIComponent(legacyInvite)}`} replace />;
 
   return (
-    <div className="min-h-screen bg-[#F9F8F6] py-10 text-black">
+    <div className="min-h-screen bg-cream py-10 text-black">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
         {/* Top Intro */}
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3de2c] px-3.5 py-1 text-xs font-extrabold text-black">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3de2c] px-3.5 py-1 text-xs font-extrabold text-ink">
               <Palette className="h-3.5 w-3.5" />
               Invitation Studio
             </span>
@@ -198,10 +199,10 @@ export const InvitationBuilderPage: React.FC = () => {
                       className="h-3 w-8 rounded-full"
                       style={{ backgroundColor: tpl.suggestedAccent }}
                     />
-                    {active && <Check className="h-4 w-4 text-[#5c8001]" />}
+                    {active && <Check className="h-4 w-4 text-olive" />}
                   </div>
                   <div className="mt-3 text-sm font-extrabold text-black">{tpl.name}</div>
-                  <div className="mt-0.5 text-[11px] font-semibold text-[#5c8001]">
+                  <div className="mt-0.5 text-[11px] font-semibold text-olive">
                     {tpl.categoryTag}
                   </div>
                   <div className="mt-1 text-xs text-black/60">{tpl.subtitle}</div>
@@ -219,21 +220,26 @@ export const InvitationBuilderPage: React.FC = () => {
               <div className="text-sm font-extrabold text-black">2. Customize Details</div>
 
               <div>
-                <label className="mb-1.5 block text-xs font-bold text-black/70">
+                <label htmlFor="invite-event" className="mb-1.5 block text-xs font-bold text-black/70">
                   Link to an Existing Event (optional)
                 </label>
-                <select
+                <Select
+                  id="invite-event"
                   value={linkedEventId}
-                  onChange={(e) => handleLinkEvent(e.target.value)}
-                  className="w-full rounded-xl border border-black/15 bg-[#F9F8F6] px-3.5 py-2.5 text-sm font-semibold text-black focus:border-[#fb6107] focus:outline-none"
-                >
-                  <option value="">Custom standalone invitation</option>
-                  {events.map((ev) => (
-                    <option key={ev.id} value={ev.id}>
-                      {ev.title} ({ev.city})
-                    </option>
-                  ))}
-                </select>
+                  onChange={handleLinkEvent}
+                  options={[
+                    {
+                      value: '',
+                      label: 'Custom standalone invitation',
+                      hint: 'Write your own details',
+                    },
+                    ...events.map((ev) => ({
+                      value: ev.id,
+                      label: ev.title,
+                      hint: `${ev.city} · ${formatEventDate(ev.startTime).fullDate}`,
+                    })),
+                  ]}
+                />
               </div>
 
               <div>
@@ -309,7 +315,7 @@ export const InvitationBuilderPage: React.FC = () => {
               </div>
 
               {/* Toggle RSVP */}
-              <div className="flex items-center justify-between rounded-2xl bg-[#F9F8F6] p-3.5">
+              <div className="flex items-center justify-between rounded-2xl bg-cream p-3.5">
                 <div>
                   <div className="text-sm font-extrabold text-black">Include RSVP Button</div>
                   <div className="text-xs text-black/60">
@@ -339,7 +345,7 @@ export const InvitationBuilderPage: React.FC = () => {
                   type="button"
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#fb6107] px-5 py-3 text-sm font-extrabold text-white shadow-md hover:bg-[#e15403] disabled:opacity-50"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-full bg-[#fb6107] px-5 py-3 text-sm font-extrabold text-snow shadow-md hover:bg-[#e15403] disabled:opacity-50"
                 >
                   <Sparkles className="h-4 w-4" />
                   {isSaving ? 'Saving...' : 'Save & Generate Share Link'}
@@ -356,7 +362,7 @@ export const InvitationBuilderPage: React.FC = () => {
 
               {savedShareSlug && (
                 <div className="rounded-2xl border border-[#7cb518]/40 bg-[#7cb518]/10 p-3.5">
-                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-[#5c8001]">
+                  <div className="flex items-center gap-1.5 text-xs font-extrabold text-olive">
                     <CheckCircle2 className="h-4 w-4" />
                     Invitation Saved & Ready to Share!
                   </div>
@@ -432,7 +438,7 @@ export const InvitationBuilderPage: React.FC = () => {
                   {invitations.slice(0, 4).map((inv) => (
                     <div
                       key={inv.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-black/8 bg-[#F9F8F6] p-3.5"
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-black/8 bg-cream p-3.5"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2">

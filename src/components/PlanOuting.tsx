@@ -28,7 +28,7 @@ interface ChoiceProps<T extends string> {
 /** A choice inside the sentence: the words are visible, the real menu lies on top. */
 function Choice<T extends string>({ label, value, options, onChange }: ChoiceProps<T>) {
   return (
-    <span className="relative inline-block whitespace-nowrap rounded-lg font-extrabold text-black outline-offset-4 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-black hover:text-[#c24700]">
+    <span className="relative inline-block whitespace-nowrap rounded-lg font-extrabold text-black outline-offset-4 transition-colors focus-within:outline focus-within:outline-2 focus-within:outline-black hover:text-rust">
       <span aria-hidden="true">
         {options.find(([id]) => id === value)?.[1]}
         <ChevronDown className="ml-1 inline h-5 w-5 text-[#fb6107]" strokeWidth={3} />
@@ -138,7 +138,7 @@ export const PlanOuting: React.FC<PlanOutingProps> = ({ events, cities, city, on
                   className="h-28 w-28 shrink-0 rounded-xl object-cover"
                 />
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <h3 className="line-clamp-2 text-base font-extrabold leading-snug text-black group-hover:text-[#c24700]">
+                  <h3 className="line-clamp-2 text-base font-extrabold leading-snug text-black group-hover:text-rust">
                     {/* The stretched link makes the whole card clickable. */}
                     <Link
                       to={`/events/${event.slug}`}
@@ -152,7 +152,7 @@ export const PlanOuting: React.FC<PlanOutingProps> = ({ events, cities, city, on
                     {explainPick(event)}
                   </p>
                   <div className="mt-auto flex items-center justify-between gap-2 pt-2">
-                    <span className="truncate text-xs font-bold text-[#5c8001]">
+                    <span className="truncate text-xs font-bold text-olive">
                       {event.isOnline ? 'Online' : event.city}
                     </span>
                     <PingButton event={event} className="relative z-10 shrink-0" />

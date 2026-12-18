@@ -1,20 +1,28 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, Heart, MapPin, Menu, Sparkles, Ticket, User, X } from 'lucide-react';
+import { Camera, ChevronDown, MapPin, Menu, Sparkles, Trash2, X } from 'lucide-react';
 import { CityMenu } from './CityMenu';
 import { SearchBox } from './SearchBox';
-import { savedEvents } from '../lib/localList';
+import { UserMenu } from './UserMenu';
+import { UserAvatar, photoToDataUrl } from './UserAvatar';
 import { PingviteLogo } from './PingviteLogo';
 import { usePingvite } from '../context/PingviteContext';
+import { usePresence } from '../lib/motion';
 
 export const Navbar: React.FC = () => {
-  const { events, selectedCity, setSelectedCity, user, setUser, bookings } = usePingvite();
-  const savedCount = savedEvents.use().length;
+  const { events, selectedCity, setSelectedCity, user, setUser } = usePingvite();
   const [cityOpen, setCityOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [draftName, setDraftName] = useState(user.name);
   const [draftEmail, setDraftEmail] = useState(user.email);
+  const [draftPhoto, setDraftPhoto] = useState(user.avatarUrl ?? null);
+  const [photoError, setPhotoError] = useState('');
+  const photoInput = useRef<HTMLInputElement>(null);
+
+  const city = usePresence(cityOpen);
+  const drawer = usePresence(mobileOpen);
+  const profile = usePresence(profileOpen);
 
   const location = useLocation();
   const navigate = useNavigate();
@@ -32,10 +40,36 @@ export const Navbar: React.FC = () => {
     e.preventDefault();
     setUser({
       ...user,
-      name: draftName.trim() || 'Aarav Mehta',
-      email: draftEmail.trim() || 'aarav@pingvite.in',
+      name: draftName.trim() || user.name,
+      email: draftEmail.trim() || user.email,
+      avatarUrl: draftPhoto,
     });
     setProfileOpen(false);
+  };
+
+  const openProfile = () => {
+    setDraftName(user.name);
+    setDraftEmail(user.email);
+    setDraftPhoto(user.avatarUrl ?? null);
+    setPhotoError('');
+    setMobileOpen(false);
+    setProfileOpen(true);
+  };
+
+  const pickPhoto = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setPhotoError('Please choose a photo (JPG, PNG or WebP).');
+      return;
+    }
+    try {
+      setDraftPhoto(await photoToDataUrl(file));
+      setPhotoError('');
+    } catch {
+      setPhotoError('That photo could not be opened. Try another one.');
+    }
   };
 
   const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -66,7 +100,7 @@ export const Navbar: React.FC = () => {
               aria-haspopup="dialog"
               aria-expanded={cityOpen}
               className={`flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold text-black transition hover:border-[#fb6107]/50 hover:bg-white sm:px-3.5 ${
-                cityOpen ? 'border-[#fb6107] bg-white' : 'border-black/10 bg-[#F9F8F6]'
+                cityOpen ? 'border-[#fb6107] bg-white' : 'border-black/10 bg-cream'
               }`}
             >
               <MapPin className="h-3.5 w-3.5 shrink-0 text-[#fb6107]" aria-hidden="true" />
@@ -81,7 +115,7 @@ export const Navbar: React.FC = () => {
           {/* Center: Quick Search */}
           <div className="hidden max-w-md flex-1 lg:block">
             <SearchBox
-              className="rounded-full border border-black/10 bg-[#F9F8F6] px-3.5 py-2 transition focus-within:border-[#fb6107] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#fb6107]/15"
+              className="rounded-full border border-black/10 bg-cream px-3.5 py-2 transition focus-within:border-[#fb6107] focus-within:bg-white focus-within:ring-2 focus-within:ring-[#fb6107]/15"
               inputClassName="text-sm placeholder:text-black/45"
             />
           </div>
@@ -98,60 +132,15 @@ export const Navbar: React.FC = () => {
               <NavLink to="/invitations" className={navLinkClass}>
                 Invitations
               </NavLink>
-              <NavLink to="/my-tickets" className={navLinkClass}>
-                <span className="inline-flex items-center gap-1.5">
-                  <Ticket className="h-3.5 w-3.5" />
-                  My Ticket
-                  {bookings.length > 0 && (
-                    <span className="rounded-full bg-[#f3de2c] px-1.5 py-0.5 text-[10px] font-extrabold text-black">
-                      {bookings.length}
-                    </span>
-                  )}
-                </span>
-              </NavLink>
             </nav>
 
-            <NavLink
-              to="/saved"
-              aria-label={`Saved events${savedCount ? `, ${savedCount}` : ''}`}
-              title="Saved events"
-              className={({ isActive }) =>
-                `relative hidden h-10 w-10 items-center justify-center rounded-full border transition sm:inline-flex ${
-                  isActive
-                    ? 'border-[#fb6107] bg-[#fb6107]/10 text-[#e15403]'
-                    : 'border-black/10 bg-white text-black hover:border-[#fb6107]'
-                }`
-              }
-            >
-              <Heart className={`h-4 w-4 ${savedCount ? 'fill-[#fb6107] text-[#fb6107]' : ''}`} />
-              {savedCount > 0 && (
-                <span className="absolute -right-1 -top-1 min-w-[18px] rounded-full bg-black px-1 text-center text-[10px] font-extrabold leading-[18px] text-white">
-                  {savedCount}
-                </span>
-              )}
-            </NavLink>
-
-            <button
-              type="button"
-              onClick={() => {
-                setDraftName(user.name);
-                setDraftEmail(user.email);
-                setProfileOpen(true);
-              }}
-              className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-1.5 text-sm font-semibold text-black shadow-sm transition hover:border-[#fb6107] hover:bg-[#F9F8F6]"
-            >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#fb6107] text-xs font-bold text-white">
-                {user.name.charAt(0).toUpperCase()}
-              </span>
-              <span className="hidden sm:inline max-w-[100px] truncate">
-                {user.name.split(' ')[0]}
-              </span>
-            </button>
+            <UserMenu onEditProfile={openProfile} />
 
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
+              aria-expanded={mobileOpen}
               className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white text-black min-[1180px]:hidden"
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -160,59 +149,48 @@ export const Navbar: React.FC = () => {
         </div>
 
         {/* Mobile Drawer */}
-        {mobileOpen && (
-          <div className="border-t border-black/10 bg-white px-4 py-4 sm:px-6 lg:px-8 min-[1180px]:hidden">
-            <div className="mb-3 lg:hidden">
-              <SearchBox
-                className="rounded-full border border-black/10 bg-[#F9F8F6] px-3.5 py-2.5"
-                inputClassName="text-base placeholder:text-black/45"
-                onDone={() => setMobileOpen(false)}
-              />
-            </div>
+        {drawer.mounted && (
+          <div data-state={drawer.state} className="motion-collapse">
+            <div className="border-t border-black/10 bg-white px-4 py-4 sm:px-6 lg:px-8 min-[1180px]:hidden">
+              <div className="mb-3 lg:hidden">
+                <SearchBox
+                  className="rounded-full border border-black/10 bg-cream px-3.5 py-2.5"
+                  inputClassName="text-base placeholder:text-black/45"
+                  onDone={() => setMobileOpen(false)}
+                />
+              </div>
 
-            <div className="flex flex-col gap-1">
-              <Link
-                to="/explore"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-black hover:bg-[#F9F8F6]"
-              >
-                Explore Events
-              </Link>
-              <Link
-                to="/host"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-black hover:bg-[#F9F8F6]"
-              >
-                Host an Event
-              </Link>
-              <Link
-                to="/invitations"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-black hover:bg-[#F9F8F6]"
-              >
-                Invitation Builder
-              </Link>
-              <Link
-                to="/my-tickets"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-black hover:bg-[#F9F8F6]"
-              >
-                My Ticket ({bookings.length})
-              </Link>
-              <Link
-                to="/saved"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-semibold text-black hover:bg-[#F9F8F6]"
-              >
-                Saved ({savedCount})
-              </Link>
+              <div className="flex flex-col gap-1">
+                <Link
+                  to="/explore"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-xl px-3 py-2.5 text-sm font-semibold text-black hover:bg-cream"
+                >
+                  Explore Events
+                </Link>
+                <Link
+                  to="/host"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-xl px-3 py-2.5 text-sm font-semibold text-black hover:bg-cream"
+                >
+                  Host an Event
+                </Link>
+                <Link
+                  to="/invitations"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-xl px-3 py-2.5 text-sm font-semibold text-black hover:bg-cream"
+                >
+                  Invitation Builder
+                </Link>
+              </div>
             </div>
           </div>
         )}
       </header>
 
-      {cityOpen && (
+      {city.mounted && (
         <CityMenu
+          state={city.state}
           events={events}
           selected={selectedCity}
           onSelect={handleCitySelect}
@@ -221,18 +199,25 @@ export const Navbar: React.FC = () => {
       )}
 
       {/* Profile / Quick Account Modal */}
-      {profileOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-md rounded-[24px] border border-black/10 bg-white p-6 shadow-2xl">
+      {profile.mounted && (
+        <div
+          data-state={profile.state}
+          className="motion-fade fixed inset-0 z-50 flex items-center justify-center bg-ink/40 p-4 backdrop-blur-sm"
+          onKeyDown={(e) => e.key === 'Escape' && setProfileOpen(false)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="profile-title"
+            data-state={profile.state}
+            className="motion-modal w-full max-w-md rounded-[24px] border border-black/10 bg-white p-6 shadow-2xl"
+          >
             <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-10 w-10 items-center justify-center rounded-2xl bg-[#fb6107]/10 text-[#fb6107]">
-                  <User className="h-5 w-5" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-bold text-black">Your Pingvite Pass</h3>
-                  <p className="text-xs text-black/60">Used for instant tickets & host tools</p>
-                </div>
+              <div>
+                <h3 id="profile-title" className="text-lg font-bold text-black">
+                  My Profile
+                </h3>
+                <p className="text-xs text-black/60">Used for instant tickets & host tools</p>
               </div>
               <button
                 type="button"
@@ -245,31 +230,87 @@ export const Navbar: React.FC = () => {
             </div>
 
             <form onSubmit={handleSaveProfile} className="mt-5 space-y-4">
+              <div className="flex items-center gap-4">
+                <UserAvatar
+                  name={draftName || user.name}
+                  photo={draftPhoto}
+                  className="h-20 w-20 text-3xl ring-4 ring-[#fb6107]/15"
+                />
+                <div className="flex flex-col items-start gap-1.5">
+                  <input
+                    ref={photoInput}
+                    type="file"
+                    accept="image/*"
+                    onChange={pickPhoto}
+                    className="sr-only"
+                    tabIndex={-1}
+                    aria-hidden="true"
+                  />
+                  <button
+                    type="button"
+                    autoFocus
+                    onClick={() => photoInput.current?.click()}
+                    className="inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2 text-sm font-bold text-black transition hover:border-[#fb6107]"
+                  >
+                    <Camera className="h-4 w-4" aria-hidden="true" />
+                    {draftPhoto ? 'Change photo' : 'Upload photo'}
+                  </button>
+                  {draftPhoto ? (
+                    <button
+                      type="button"
+                      onClick={() => setDraftPhoto(null)}
+                      className="inline-flex items-center gap-1.5 px-1 text-xs font-semibold text-black/60 hover:text-danger"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      Remove photo
+                    </button>
+                  ) : (
+                    <span className="px-1 text-xs text-black/55">
+                      Without a photo, we show your first initial.
+                    </span>
+                  )}
+                </div>
+              </div>
+              {photoError && (
+                <p role="alert" className="text-xs font-semibold text-danger">
+                  {photoError}
+                </p>
+              )}
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-black/70">
+                <label
+                  htmlFor="profile-name"
+                  className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-black/70"
+                >
                   Full Name
                 </label>
                 <input
+                  id="profile-name"
                   type="text"
                   required
+                  autoComplete="name"
                   value={draftName}
                   onChange={(e) => setDraftName(e.target.value)}
-                  className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm text-black focus:border-[#fb6107] focus:outline-none"
+                  className="w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm text-black focus:border-[#fb6107] focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-black/70">
+                <label
+                  htmlFor="profile-email"
+                  className="mb-1.5 block text-xs font-bold uppercase tracking-wider text-black/70"
+                >
                   Email Address
                 </label>
                 <input
+                  id="profile-email"
                   type="email"
                   required
+                  autoComplete="email"
                   value={draftEmail}
                   onChange={(e) => setDraftEmail(e.target.value)}
-                  className="w-full rounded-xl border border-black/15 px-3.5 py-2.5 text-sm text-black focus:border-[#fb6107] focus:outline-none"
+                  className="w-full rounded-xl border border-black/15 bg-white px-3.5 py-2.5 text-sm text-black focus:border-[#fb6107] focus:outline-none"
                 />
               </div>
-              <div className="rounded-2xl bg-[#F9F8F6] p-3 text-xs text-black/75 flex items-center gap-2">
+              <div className="rounded-2xl bg-cream p-3 text-xs text-black/75 flex items-center gap-2">
                 <Sparkles className="h-4 w-4 text-[#7cb518] shrink-0" />
                 <span>Verified Instant Booking & Organizer Studio enabled for this profile.</span>
               </div>
@@ -283,7 +324,7 @@ export const Navbar: React.FC = () => {
                 </button>
                 <button
                   type="submit"
-                  className="rounded-full bg-[#fb6107] px-5 py-2 text-sm font-bold text-white transition hover:bg-[#e15403]"
+                  className="rounded-full bg-[#fb6107] px-5 py-2 text-sm font-bold text-snow transition hover:bg-[#e15403]"
                 >
                   Save Profile
                 </button>

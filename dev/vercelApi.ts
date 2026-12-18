@@ -20,11 +20,14 @@ function resolveRoute(root: string, pathname: string) {
   return null;
 }
 
-async function readJsonBody(req: IncomingMessage) {
+/** Reads the body the way Vercel does: JSON parsed, octet-stream as a Buffer. */
+async function readBody(req: IncomingMessage) {
   const chunks: Buffer[] = [];
   for await (const chunk of req) chunks.push(chunk as Buffer);
-  const raw = Buffer.concat(chunks).toString('utf8');
-  return raw ? JSON.parse(raw) : undefined;
+  const raw = Buffer.concat(chunks);
+  if ((req.headers['content-type'] ?? '').startsWith('application/octet-stream')) return raw;
+  const text = raw.toString('utf8');
+  return text ? JSON.parse(text) : undefined;
 }
 
 /** Serves the Vercel functions in /api from the Vite dev server. */
@@ -35,7 +38,12 @@ export function vercelApi(): Plugin {
     configureServer(server) {
       const { root, mode } = server.config;
       const env = loadEnv(mode, root, '');
-      for (const key of ['DATABASE_URL', 'DIRECT_URL']) {
+      for (const key of [
+        'DATABASE_URL',
+        'DIRECT_URL',
+        'SUPABASE_URL',
+        'SUPABASE_SERVICE_ROLE_KEY',
+      ]) {
         if (env[key]) process.env[key] ??= env[key];
       }
 
@@ -54,7 +62,7 @@ export function vercelApi(): Plugin {
 
         let body: unknown;
         try {
-          body = await readJsonBody(req);
+          body = await readBody(req);
         } catch {
           return sendJson(400, { error: 'Invalid JSON' });
         }

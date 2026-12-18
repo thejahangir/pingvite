@@ -17,7 +17,7 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="no-print border-t-4 border-[#7cb518] bg-[#F9F8F6] text-black">
+    <footer className="no-print border-t-4 border-[#7cb518] bg-cream text-black">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}
@@ -29,7 +29,7 @@ export const Footer: React.FC = () => {
               Sunlit event discovery, instant ticketing, and designer invitations built for
               vibrant communities across India and the Middle East.
             </p>
-            <div className="inline-flex items-center gap-2 rounded-full border border-[#7cb518]/30 bg-[#7cb518]/10 px-3 py-1 text-xs font-bold text-[#5c8001]">
+            <div className="inline-flex items-center gap-2 rounded-full border border-[#7cb518]/30 bg-[#7cb518]/10 px-3 py-1 text-xs font-bold text-olive">
               <ShieldCheck className="h-3.5 w-3.5 text-[#7cb518]" />
               Trusted Organizers & Instant Tickets
             </div>
@@ -46,7 +46,7 @@ export const Footer: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => handleCityClick(city)}
-                    className="font-medium text-black/80 transition hover:text-[#5c8001]"
+                    className="font-medium text-black/80 transition hover:text-olive"
                   >
                     {city}
                   </button>
@@ -55,7 +55,7 @@ export const Footer: React.FC = () => {
               <li>
                 <Link
                   to="/explore?category=online-events"
-                  className="font-medium text-[#5c8001] hover:underline"
+                  className="font-medium text-olive hover:underline"
                 >
                   Online Events
                 </Link>
@@ -70,22 +70,22 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <Link to="/about" className="font-medium text-black/80 hover:text-[#5c8001]">
+                <Link to="/about" className="font-medium text-black/80 hover:text-olive">
                   About Us
                 </Link>
               </li>
               <li>
-                <Link to="/faqs" className="font-medium text-black/80 hover:text-[#5c8001]">
+                <Link to="/faqs" className="font-medium text-black/80 hover:text-olive">
                   FAQs
                 </Link>
               </li>
               <li>
-                <Link to="/contact" className="font-medium text-black/80 hover:text-[#5c8001]">
+                <Link to="/contact" className="font-medium text-black/80 hover:text-olive">
                   Contact Us
                 </Link>
               </li>
               <li>
-                <Link to="/help" className="font-medium text-black/80 hover:text-[#5c8001]">
+                <Link to="/help" className="font-medium text-black/80 hover:text-olive">
                   Help
                 </Link>
               </li>
@@ -95,7 +95,7 @@ export const Footer: React.FC = () => {
                 </Link>
               </li>
               <li>
-                <Link to="/invitations" className="font-medium text-black/80 hover:text-[#5c8001]">
+                <Link to="/invitations" className="font-medium text-black/80 hover:text-olive">
                   Invitation Builder
                 </Link>
               </li>
@@ -109,22 +109,22 @@ export const Footer: React.FC = () => {
             </h4>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <Link to="/privacy" className="font-medium text-black/80 hover:text-[#5c8001]">
+                <Link to="/privacy" className="font-medium text-black/80 hover:text-olive">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link to="/cancellation" className="font-medium text-black/80 hover:text-[#5c8001]">
+                <Link to="/cancellation" className="font-medium text-black/80 hover:text-olive">
                   Cancellation Policy
                 </Link>
               </li>
               <li>
-                <Link to="/refund" className="font-medium text-black/80 hover:text-[#5c8001]">
+                <Link to="/refund" className="font-medium text-black/80 hover:text-olive">
                   Refund Policy
                 </Link>
               </li>
               <li>
-                <Link to="/terms" className="font-medium text-black/80 hover:text-[#5c8001]">
+                <Link to="/terms" className="font-medium text-black/80 hover:text-olive">
                   Terms & Conditions
                 </Link>
               </li>

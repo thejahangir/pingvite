@@ -52,7 +52,7 @@ const DayColumn: React.FC<DayColumnProps> = ({ day, events, isEve }) => (
     <div className="flex items-center gap-3">
       {/* A small calendar page */}
       <span className="flex w-12 shrink-0 flex-col overflow-hidden rounded-xl border border-black/10 bg-white text-center">
-        <span className="bg-[#7cb518] text-[10px] font-extrabold uppercase leading-5 text-black">
+        <span className="bg-[#7cb518] text-[10px] font-extrabold uppercase leading-5 text-ink">
           {formatDay(day, { month: 'short' })}
         </span>
         <span className="text-lg font-extrabold leading-7 text-black">
@@ -93,7 +93,7 @@ const DayColumn: React.FC<DayColumnProps> = ({ day, events, isEve }) => (
                   className="h-20 w-20 shrink-0 rounded-xl object-cover"
                 />
                 <div className="flex min-w-0 flex-1 flex-col">
-                  <h4 className="line-clamp-2 text-sm font-extrabold leading-snug text-black group-hover:text-[#c24700]">
+                  <h4 className="line-clamp-2 text-sm font-extrabold leading-snug text-black group-hover:text-rust">
                     <Link
                       to={`/events/${event.slug}`}
                       state={FROM_LIST}
@@ -172,7 +172,7 @@ export const WeekendTimeline: React.FC<WeekendTimelineProps> = ({ events, city }
   const fits = findPlanThatFits(weekend.events, MAX_PING_EVENTS);
   const total = fits.reduce((sum, e) => sum + getLowestPrice(e).price, 0);
   const arrowClass =
-    'grid h-10 w-10 place-items-center rounded-full border border-black/15 bg-white text-black transition-colors enabled:hover:border-[#fb6107] enabled:hover:text-[#c24700] disabled:opacity-35';
+    'grid h-10 w-10 place-items-center rounded-full border border-black/15 bg-white text-black transition-colors enabled:hover:border-[#fb6107] enabled:hover:text-rust disabled:opacity-35';
 
   return (
     <section aria-labelledby="weekend-heading" className="bg-white py-12">
@@ -224,7 +224,7 @@ export const WeekendTimeline: React.FC<WeekendTimelineProps> = ({ events, city }
                 className={`shrink-0 rounded-full border px-4 py-2 text-xs font-bold transition-colors ${
                   name === shown.name
                     ? 'border-black bg-black text-white'
-                    : 'border-black/15 bg-white text-black hover:border-[#fb6107] hover:text-[#c24700]'
+                    : 'border-black/15 bg-white text-black hover:border-[#fb6107] hover:text-rust'
                 }`}
               >
                 {name}
@@ -247,7 +247,7 @@ export const WeekendTimeline: React.FC<WeekendTimelineProps> = ({ events, city }
         </div>
 
         {fits.length > 1 && (
-          <div className="mt-8 flex flex-col gap-4 rounded-[20px] bg-[#F4F9EA] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <div className="mt-8 flex flex-col gap-4 rounded-[20px] bg-limewash p-5 sm:flex-row sm:items-center sm:justify-between">
             <p className="text-sm font-medium leading-relaxed text-black/80">
               <span className="block text-base font-extrabold text-black">
                 You can do {fits.length === 2 ? 'both of these' : `all ${fits.length} of these`}
@@ -263,7 +263,7 @@ export const WeekendTimeline: React.FC<WeekendTimelineProps> = ({ events, city }
                 setPicks(fits.map((e) => e.slug));
                 setIsSharing(true);
               }}
-              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#fb6107] px-6 py-3 text-sm font-extrabold text-white transition-colors hover:bg-[#e15403]"
+              className="inline-flex shrink-0 items-center justify-center gap-2 rounded-full bg-[#fb6107] px-6 py-3 text-sm font-extrabold text-snow transition-colors hover:bg-[#e15403]"
             >
               <Send className="h-4 w-4" aria-hidden="true" />
               Ping this plan

@@ -23,6 +23,8 @@ interface UserProfile {
   name: string;
   email: string;
   role: UserRole;
+  /** A small photo the person picked, kept as a data URL. */
+  avatarUrl?: string | null;
 }
 
 interface CreateBookingInput {
@@ -89,6 +91,15 @@ const STORAGE_EVENTS_KEY = 'pingvite_custom_events_v1';
 const STORAGE_BOOKINGS_KEY = 'pingvite_bookings_v1';
 const STORAGE_INVITATIONS_KEY = 'pingvite_invitations_v1';
 const STORAGE_CITY_KEY = 'pingvite_selected_city_v1';
+const STORAGE_USER_KEY = 'pingvite_user_v1';
+
+const DEFAULT_USER: UserProfile = {
+  id: 'usr-demo-attendee',
+  name: 'Jahangir',
+  email: 'aarav@pingvite.in',
+  role: 'organizer',
+  avatarUrl: null,
+};
 
 const PingviteContext = createContext<PingviteContextValue | null>(null);
 
@@ -107,12 +118,18 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     safeReadLocal<string>(STORAGE_CITY_KEY, 'All Cities')
   );
   const [searchQuery, setSearchQuery] = useState('');
-  const [user, setUser] = useState<UserProfile>({
-    id: 'usr-demo-attendee',
-    name: 'Aarav Mehta',
-    email: 'aarav@pingvite.in',
-    role: 'organizer',
-  });
+  const [user, setUserState] = useState<UserProfile>(() => ({
+    ...DEFAULT_USER,
+    ...safeReadLocal<Partial<UserProfile>>(STORAGE_USER_KEY, {}),
+  }));
+  const setUser = (next: UserProfile) => {
+    setUserState(next);
+    try {
+      localStorage.setItem(STORAGE_USER_KEY, JSON.stringify(next));
+    } catch {
+      // A photo too big for storage still shows until the next reload.
+    }
+  };
 
   const [events, setEvents] = useState<EventDTO[]>(() => {
     const custom = safeReadLocal<EventDTO[]>(STORAGE_EVENTS_KEY, []);

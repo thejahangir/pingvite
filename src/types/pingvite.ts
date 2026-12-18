@@ -126,3 +126,91 @@ export interface PingDTO {
   events: EventDTO[];
   votes: Array<{ name: string; eventIds: string[] }>;
 }
+
+/* ---------- Personal celebrations (free, invite-only) ---------- */
+
+export const OCCASION_IDS = [
+  'birthday',
+  'anniversary',
+  'wedding',
+  'engagement',
+  'get-together',
+  'dinner',
+  'baby-shower',
+  'housewarming',
+  'festival',
+  'farewell',
+] as const;
+export type OccasionId = (typeof OCCASION_IDS)[number];
+
+export const CARD_LAYOUTS = ['classic', 'bold', 'elegant'] as const;
+export type CardLayout = (typeof CARD_LAYOUTS)[number];
+
+export const CARD_FONTS = ['modern', 'serif', 'script'] as const;
+export type CardFont = (typeof CARD_FONTS)[number];
+
+export interface CelebrationDesign {
+  photoUrl: string;
+  layout: CardLayout;
+  font: CardFont;
+  /** #rrggbb */
+  accent: string;
+}
+
+/** What the host fills in; sent to create or update a celebration. */
+export interface CelebrationInput {
+  occasion: OccasionId;
+  design: CelebrationDesign;
+  kicker: string;
+  title: string;
+  message: string;
+  hostName: string;
+  /** ISO time. */
+  startsAt: string;
+  endsAt: string | null;
+  timeZone: string;
+  isOnline: boolean;
+  venue: string;
+  mapUrl: string | null;
+  onlineUrl: string | null;
+  dressCode: string;
+  note: string;
+  rsvpBy: string | null;
+  plusOnes: number;
+}
+
+export type RsvpResponse = 'yes' | 'maybe' | 'no';
+
+export interface CelebrationDTO extends CelebrationInput {
+  slug: string;
+  status: 'active' | 'cancelled';
+  createdAt: string;
+}
+
+export interface RsvpSummary {
+  /** Replies of each kind. */
+  yes: number;
+  maybe: number;
+  no: number;
+  /** People coming, plus-ones included. */
+  people: number;
+  /** First names of those coming, for the guest page. */
+  goingNames: string[];
+}
+
+export interface CelebrationRsvpDTO {
+  name: string;
+  response: RsvpResponse;
+  guests: number;
+  note: string;
+  updatedAt: string;
+}
+
+export interface CelebrationView {
+  celebration: CelebrationDTO;
+  summary: RsvpSummary;
+  /** Only for the host. */
+  rsvps?: CelebrationRsvpDTO[];
+  /** This browser's own reply, if any. */
+  mine?: CelebrationRsvpDTO | null;
+}

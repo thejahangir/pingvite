@@ -26,8 +26,10 @@ import {
 import type { TicketTierDTO } from '../types/pingvite';
 import { CategoryIcon } from '../components/CategoryIcon';
 import { useCoverAccent } from '../lib/useCoverAccent';
+import { useTheme } from '../lib/theme';
 import { recentEvents } from '../lib/localList';
 import { SaveButton } from '../components/SaveButton';
+import { usePresence } from '../lib/motion';
 
 export const EventDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -37,7 +39,9 @@ export const EventDetailPage: React.FC = () => {
 
   const event = slug ? getEventBySlug(slug) : undefined;
   // The page takes its mood from the cover photo; buttons keep the brand orange.
-  const cover = useCoverAccent(event?.coverImage);
+  const photoColours = useCoverAccent(event?.coverImage);
+  const { theme } = useTheme();
+  const cover = photoColours && (theme === 'dark' ? photoColours.dark : photoColours);
   // Remembered for "Pick up where you left off" on the home page.
   useEffect(() => {
     if (event) recentEvents.add(event.slug);
@@ -52,6 +56,7 @@ export const EventDetailPage: React.FC = () => {
   const [activePhoto, setActivePhoto] = useState(0);
   const [ticketPanel, setTicketPanel] = useState<HTMLDivElement | null>(null);
   const [panelIsBelow, setPanelIsBelow] = useState(false);
+  const bookingBar = usePresence(panelIsBelow);
 
   // Phones show a fixed booking bar until the ticket panel scrolls into view.
   useEffect(() => {
@@ -102,7 +107,7 @@ export const EventDetailPage: React.FC = () => {
         </p>
         <Link
           to="/"
-          className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#fb6107] px-6 py-3 text-sm font-bold text-white"
+          className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#fb6107] px-6 py-3 text-sm font-bold text-snow"
         >
           <ArrowLeft className="h-4 w-4" />
           Back to Discovery
@@ -162,7 +167,7 @@ export const EventDetailPage: React.FC = () => {
 
   return (
     <div
-      className="relative isolate min-h-screen bg-[#FAFAFA] pb-20 text-black"
+      className="relative isolate min-h-screen bg-canvas pb-20 text-black"
       style={
         cover
           ? ({
@@ -179,7 +184,9 @@ export const EventDetailPage: React.FC = () => {
           cover ? 'opacity-100' : 'opacity-0'
         }`}
         style={{
-          backgroundImage: cover ? `linear-gradient(to bottom, ${cover.tint}, #FAFAFA)` : undefined,
+          backgroundImage: cover
+            ? `linear-gradient(to bottom, ${cover.tint}, rgb(var(--c-canvas)))`
+            : undefined,
         }}
       />
       {/* Top Breadcrumb Bar */}
@@ -208,7 +215,7 @@ export const EventDetailPage: React.FC = () => {
             <button
               type="button"
               onClick={handleShare}
-              className="inline-flex items-center gap-1.5 rounded-full border border-black/12 bg-[#F9F8F6] px-4 py-1.5 text-xs font-bold text-black hover:border-[#fb6107]"
+              className="inline-flex items-center gap-1.5 rounded-full border border-black/12 bg-cream px-4 py-1.5 text-xs font-bold text-black hover:border-[#fb6107]"
             >
               <Share2 className="h-3.5 w-3.5" />
               {copiedLink ? 'Link Copied!' : 'Share Event'}
@@ -223,20 +230,20 @@ export const EventDetailPage: React.FC = () => {
           <div className="lg:col-span-7 xl:col-span-8 space-y-6">
             {/* Cover Gallery */}
             <div className="overflow-hidden rounded-[24px] border border-black/10 bg-white shadow-editorial">
-              <div className="relative h-72 sm:h-96 w-full bg-[#F9F8F6]">
+              <div className="relative h-72 sm:h-96 w-full bg-cream">
                 <img
                   src={photos[activePhoto] || event.coverImage}
                   alt={event.title}
                   className="h-full w-full object-cover"
                 />
                 <div className="absolute left-4 top-4 flex flex-wrap gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-extrabold text-[color:var(--ev-accent,#5c8001)] shadow-sm">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-extrabold text-[color:var(--ev-accent,rgb(var(--c-olive)))] shadow-sm">
                     <CategoryIcon name={event.category.icon} className="h-3.5 w-3.5" />
                     {event.category.name}
                   </span>
                   <span
                     className={`rounded-full px-3 py-1.5 text-xs font-extrabold shadow-sm ${
-                      soldOut ? 'bg-black text-white' : 'bg-[#7cb518] text-black'
+                      soldOut ? 'bg-ink text-snow' : 'bg-[#7cb518] text-ink'
                     }`}
                   >
                     {soldOut ? 'Sold out' : 'Instant Booking'}
@@ -272,7 +279,7 @@ export const EventDetailPage: React.FC = () => {
 
               {/* Key Info Pills */}
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex items-start gap-3 rounded-2xl bg-[color:var(--ev-tint,#F9F8F6)] p-4 transition-colors duration-700">
+                <div className="flex items-start gap-3 rounded-2xl bg-[color:var(--ev-tint,rgb(var(--c-cream)))] p-4 transition-colors duration-700">
                   <Calendar className="mt-0.5 h-5 w-5 shrink-0 text-[color:var(--ev-accent,#fb6107)]" />
                   <div>
                     <div className="text-xs font-bold uppercase tracking-wider text-black/50">
@@ -290,9 +297,9 @@ export const EventDetailPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 rounded-2xl bg-[color:var(--ev-tint,#F9F8F6)] p-4 transition-colors duration-700">
+                <div className="flex items-start gap-3 rounded-2xl bg-[color:var(--ev-tint,rgb(var(--c-cream)))] p-4 transition-colors duration-700">
                   {event.isOnline ? (
-                    <Globe className="mt-0.5 h-5 w-5 shrink-0 text-[#5c8001]" />
+                    <Globe className="mt-0.5 h-5 w-5 shrink-0 text-olive" />
                   ) : (
                     <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[color:var(--ev-accent,#fb6107)]" />
                   )}
@@ -311,7 +318,7 @@ export const EventDetailPage: React.FC = () => {
               {/* Organizer Verified Card */}
               <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#7cb518]/40 bg-[#7cb518]/10 p-4">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#7cb518] text-base font-extrabold text-black">
+                  <div className="flex h-11 w-11 items-center justify-center rounded-full bg-[#7cb518] text-base font-extrabold text-ink">
                     {event.organizer.name.charAt(0)}
                   </div>
                   <div>
@@ -320,7 +327,7 @@ export const EventDetailPage: React.FC = () => {
                         {event.organizer.name}
                       </span>
                       {event.organizer.isVerified && (
-                        <span className="inline-flex items-center gap-1 rounded-full bg-[#7cb518] px-2 py-0.5 text-[10px] font-extrabold text-black">
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#7cb518] px-2 py-0.5 text-[10px] font-extrabold text-ink">
                           <BadgeCheck className="h-3 w-3" />
                           Verified
                         </span>
@@ -333,7 +340,7 @@ export const EventDetailPage: React.FC = () => {
                 </div>
                 <Link
                   to={`/invitations?event=${encodeURIComponent(event.id)}`}
-                  className="text-xs font-bold text-[#5c8001] hover:underline"
+                  className="text-xs font-bold text-olive hover:underline"
                 >
                   Create invite for friends →
                 </Link>
@@ -355,7 +362,7 @@ export const EventDetailPage: React.FC = () => {
                     {event.highlights.map((item, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-2.5 rounded-2xl bg-[color:var(--ev-tint,#F9F8F6)] p-3 text-sm text-black/85 transition-colors duration-700"
+                        className="flex items-start gap-2.5 rounded-2xl bg-[color:var(--ev-tint,rgb(var(--c-cream)))] p-3 text-sm text-black/85 transition-colors duration-700"
                       >
                         <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--ev-accent,#7cb518)]" />
                         <span>{item}</span>
@@ -370,9 +377,9 @@ export const EventDetailPage: React.FC = () => {
                 <h3 className="text-base font-extrabold text-black">
                   {event.isOnline ? 'Stream & Joining Details' : 'Location & Directions'}
                 </h3>
-                <div className="mt-3 flex flex-col justify-between gap-4 rounded-[20px] border border-black/10 bg-gradient-to-br from-[#F9F8F6] via-white to-[#FFF7EC] p-5 sm:flex-row sm:items-center">
+                <div className="mt-3 flex flex-col justify-between gap-4 rounded-[20px] border border-black/10 bg-gradient-to-br from-cream via-white to-warm p-5 sm:flex-row sm:items-center">
                   <div className="flex items-start gap-3">
-                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#f3de2c] text-black">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#f3de2c] text-ink">
                       {event.isOnline ? (
                         <Globe className="h-5 w-5" />
                       ) : (
@@ -417,7 +424,7 @@ export const EventDetailPage: React.FC = () => {
                   <Ticket className="h-5 w-5 text-[#fb6107]" />
                   Select Tickets
                 </h2>
-                <span className="rounded-full bg-[#f3de2c] px-2.5 py-1 text-[11px] font-extrabold text-black">
+                <span className="rounded-full bg-[#f3de2c] px-2.5 py-1 text-[11px] font-extrabold text-ink">
                   Zero Hidden Fees
                 </span>
               </div>
@@ -432,7 +439,7 @@ export const EventDetailPage: React.FC = () => {
                       <div
                         key={tier.id}
                         className={`rounded-2xl border p-4 transition ${
-                          qty > 0 ? 'border-[#7cb518] bg-[#F4F9EA]' : 'border-black/10 bg-[#F9F8F6]'
+                          qty > 0 ? 'border-[#7cb518] bg-limewash' : 'border-black/10 bg-cream'
                         } ${remaining === 0 ? 'opacity-60' : ''}`}
                       >
                         <div className="flex items-start justify-between gap-2">
@@ -440,7 +447,7 @@ export const EventDetailPage: React.FC = () => {
                             <div className="text-sm font-extrabold text-black">{tier.name}</div>
                             <div
                               className={`mt-0.5 text-xs font-semibold ${
-                                remaining > 0 ? 'text-[#5c8001]' : 'text-black'
+                                remaining > 0 ? 'text-olive' : 'text-black'
                               }`}
                             >
                               {remaining > 0
@@ -472,7 +479,7 @@ export const EventDetailPage: React.FC = () => {
                               onClick={() => adjustQty(tier, 1)}
                               disabled={qty >= Math.min(10, remaining)}
                               aria-label={`Increase ${tier.name} quantity`}
-                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#fb6107] text-white disabled:opacity-40"
+                              className="flex h-8 w-8 items-center justify-center rounded-full bg-[#fb6107] text-snow disabled:opacity-40"
                             >
                               <Plus className="h-3.5 w-3.5" />
                             </button>
@@ -491,7 +498,7 @@ export const EventDetailPage: React.FC = () => {
                     </p>
                     <Link
                       to={`/explore?category=${event.category.slug}`}
-                      className="mt-4 flex w-full items-center justify-center rounded-full bg-[#fb6107] px-6 py-3.5 text-sm font-extrabold text-white shadow-md transition hover:bg-[#e15403]"
+                      className="mt-4 flex w-full items-center justify-center rounded-full bg-[#fb6107] px-6 py-3.5 text-sm font-extrabold text-snow shadow-md transition hover:bg-[#e15403]"
                     >
                       See more {event.category.name}
                     </Link>
@@ -527,12 +534,12 @@ export const EventDetailPage: React.FC = () => {
                     </div>
 
                     {/* Live Subtotal */}
-                    <div className="rounded-2xl bg-[#F9F8F6] p-4">
+                    <div className="rounded-2xl bg-cream p-4">
                       <div className="flex items-center justify-between text-xs font-semibold text-black/65">
                         <span>Tickets ({totalTickets})</span>
                         <span>{formatMoney(subtotal, currency)}</span>
                       </div>
-                      <div className="mt-1.5 flex items-center justify-between text-xs font-semibold text-[#5c8001]">
+                      <div className="mt-1.5 flex items-center justify-between text-xs font-semibold text-olive">
                         <span>Pingvite Instant Pass Fee</span>
                         <span>Included</span>
                       </div>
@@ -553,7 +560,7 @@ export const EventDetailPage: React.FC = () => {
                     <button
                       type="submit"
                       disabled={isBooking || totalTickets === 0}
-                      className="flex w-full items-center justify-center gap-2 rounded-full bg-[#fb6107] px-6 py-3.5 text-sm font-extrabold text-white shadow-md transition hover:bg-[#e15403] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="flex w-full items-center justify-center gap-2 rounded-full bg-[#fb6107] px-6 py-3.5 text-sm font-extrabold text-snow shadow-md transition hover:bg-[#e15403] disabled:cursor-not-allowed disabled:opacity-50"
                     >
                       <Sparkles className="h-4 w-4" />
                       {isBooking
@@ -574,8 +581,10 @@ export const EventDetailPage: React.FC = () => {
       </div>
 
       {/* Phone and tablet booking bar */}
-      {panelIsBelow && (
-        <div className="no-print fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-white px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] lg:hidden">
+      {bookingBar.mounted && (
+        <div
+          data-state={bookingBar.state}
+          className="motion-sheet no-print fixed inset-x-0 bottom-0 z-30 border-t border-black/10 bg-white px-4 py-3 shadow-[0_-4px_20px_rgba(0,0,0,0.08)] lg:hidden">
           <div className="mx-auto flex max-w-7xl items-center justify-between gap-4">
             <div className="min-w-0">
               <div className="text-xs font-semibold text-black/65">
@@ -596,7 +605,7 @@ export const EventDetailPage: React.FC = () => {
             {soldOut ? (
               <Link
                 to={`/explore?category=${event.category.slug}`}
-                className="shrink-0 rounded-full bg-[#fb6107] px-6 py-3.5 text-sm font-extrabold text-white"
+                className="shrink-0 rounded-full bg-[#fb6107] px-6 py-3.5 text-sm font-extrabold text-snow"
               >
                 See similar
               </Link>
@@ -604,7 +613,7 @@ export const EventDetailPage: React.FC = () => {
               <button
                 type="button"
                 onClick={goToTickets}
-                className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#fb6107] px-6 py-3.5 text-sm font-extrabold text-white"
+                className="inline-flex shrink-0 items-center gap-2 rounded-full bg-[#fb6107] px-6 py-3.5 text-sm font-extrabold text-snow"
               >
                 <Ticket className="h-4 w-4" />
                 Get tickets

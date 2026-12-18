@@ -22,7 +22,7 @@ export const SaveButton: React.FC<{ event: EventDTO; className?: string; withLab
       } ${
         saved
           ? 'border-[#fb6107] bg-white text-[#e15403]'
-          : 'border-black/15 bg-white text-black hover:border-[#fb6107] hover:text-[#c24700]'
+          : 'border-black/15 bg-white text-black hover:border-[#fb6107] hover:text-rust'
       } ${className}`}
     >
       <Heart

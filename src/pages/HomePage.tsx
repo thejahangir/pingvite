@@ -21,7 +21,7 @@ import { FeaturedEvents } from '../components/FeaturedEvents';
 import { CityMap, type MapWindow } from '../components/CityMap';
 import { HeroBanner } from '../components/HeroBanner';
 import { MobileSearch } from '../components/MobileSearch';
-import { FilterSheet } from '../components/FilterSheet';
+import { FilterSheet, SORTS } from '../components/FilterSheet';
 import { RecentlyViewed } from '../components/RecentlyViewed';
 import { isThisWeekend } from '../lib/when';
 import { CITY_COORDS } from '../data/mapShapes';
@@ -31,6 +31,7 @@ import { CITY_COORDS } from '../data/mapShapes';
 import { dateFilterToParam, matchesDateFilter, parseDateFilter } from '../lib/dateFilter';
 import { getAvailability, getLowestPrice } from '../lib/format';
 import type { EventDTO } from '../types/pingvite';
+import { Select } from '../components/Select';
 
 type SortOption = 'date-asc' | 'price-asc' | 'price-desc';
 const parseSort = (value: string | null): SortOption =>
@@ -291,13 +292,13 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
           <RecentlyViewed events={events} />
 
           {/* 2. Compact Trust Strip */}
-          <div className="border-b border-black/8 bg-[#F4F9EA]">
+          <div className="border-b border-black/8 bg-limewash">
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
               <div className="flex flex-wrap items-center gap-6 text-xs font-bold text-black sm:text-sm">
                 <span className="inline-flex items-center gap-2">
                   <BadgeCheck className="h-4 w-4 text-[#7cb518]" />
                   <span>
-                    <span className="text-[#5c8001]">Trusted Organizers</span> · Verified hosts
+                    <span className="text-olive">Trusted Organizers</span> · Verified hosts
                   </span>
                 </span>
                 <span className="inline-flex items-center gap-2">
@@ -322,7 +323,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
           */}
         </>
       ) : (
-        <section className="border-b border-black/8 bg-[#F9F8F6] py-8">
+        <section className="border-b border-black/8 bg-cream py-8">
           <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
             <div className="flex flex-wrap items-end justify-between gap-4">
               <div>
@@ -385,8 +386,8 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
                   onClick={() => setFilter('category', null)}
                   className={`shrink-0 rounded-full px-4 py-2 text-xs font-bold transition ${
                     selectedCategory === 'all'
-                      ? 'bg-[#fb6107] text-white shadow-sm'
-                      : 'border border-black/10 bg-[#F9F8F6] text-black hover:border-[#fb6107]/40'
+                      ? 'bg-[#fb6107] text-snow shadow-sm'
+                      : 'border border-black/10 bg-cream text-black hover:border-[#fb6107]/40'
                   }`}
                 >
                   All Events
@@ -400,8 +401,8 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
                       onClick={() => setFilter('category', cat.slug)}
                       className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-bold transition ${
                         active
-                          ? 'bg-[#5c8001] text-white shadow-sm'
-                          : 'border border-black/10 bg-[#F9F8F6] text-black hover:border-[#7cb518] hover:bg-white'
+                          ? 'bg-olive text-white shadow-sm'
+                          : 'border border-black/10 bg-cream text-black hover:border-[#7cb518] hover:bg-white'
                       }`}
                     >
                       <CategoryIcon name={cat.icon} className="h-3.5 w-3.5" />
@@ -429,7 +430,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
       */}
 
           {/* 4B. All Upcoming Events Grid */}
-          <section id="upcoming-events" className="scroll-mt-24 bg-[#F9F8F6] py-12">
+          <section id="upcoming-events" className="scroll-mt-24 bg-cream py-12">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
               <div className="flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -468,18 +469,15 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
                   )}
                   <div className="hidden items-center gap-2 lg:flex">
                     <SlidersHorizontal className="h-4 w-4 text-black/50" aria-hidden="true" />
-                    <select
+                    <Select
                       aria-label="Sort events"
+                      variant="pill"
+                      prefix="Sort:"
+                      align="right"
                       value={sortBy}
-                      onChange={(e) =>
-                        setFilter('sort', e.target.value === 'date-asc' ? null : e.target.value)
-                      }
-                      className="rounded-full border border-black/15 bg-white px-3.5 py-2 text-xs font-bold text-black focus:border-[#fb6107] focus:outline-none"
-                    >
-                      <option value="date-asc">Sort: Soonest First</option>
-                      <option value="price-asc">Price: Low to High</option>
-                      <option value="price-desc">Price: High to Low</option>
-                    </select>
+                      onChange={(v) => setFilter('sort', v === 'date-asc' ? null : v)}
+                      options={SORTS.map((s) => ({ value: s.id, label: s.label }))}
+                    />
                   </div>
                 </div>
               </div>
@@ -543,7 +541,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
                       key={c.city}
                       type="button"
                       onClick={() => setSelectedCity(c.city)}
-                      className="inline-flex items-center gap-1.5 rounded-full border border-black/12 bg-[#F9F8F6] px-3 py-1.5 text-xs font-bold text-black transition hover:border-[#fb6107] hover:text-[#c24700]"
+                      className="inline-flex items-center gap-1.5 rounded-full border border-black/12 bg-cream px-3 py-1.5 text-xs font-bold text-black transition hover:border-[#fb6107] hover:text-rust"
                     >
                       {c.city}
                       <span className="font-medium text-black/55">
@@ -556,7 +554,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
               )}
 
               {onlineOnlyCity && (
-                <div className="mb-7 flex flex-col gap-4 rounded-[20px] border border-[#fbb02d]/50 bg-[#FFF8EC] p-5 sm:flex-row sm:items-center sm:justify-between">
+                <div className="mb-7 flex flex-col gap-4 rounded-[20px] border border-[#fbb02d]/50 bg-warm p-5 sm:flex-row sm:items-center sm:justify-between">
                   <div>
                     <h3 className="text-base font-extrabold text-black">
                       No in-person events in {selectedCity} yet
@@ -567,7 +565,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
                   </div>
                   <Link
                     to="/host"
-                    className="shrink-0 rounded-full bg-[#fb6107] px-5 py-2.5 text-center text-sm font-bold text-white hover:bg-[#e15403]"
+                    className="shrink-0 rounded-full bg-[#fb6107] px-5 py-2.5 text-center text-sm font-bold text-snow hover:bg-[#e15403]"
                   >
                     Host in {selectedCity}
                   </Link>
@@ -599,13 +597,13 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="rounded-full bg-[#fb6107] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#e15403]"
+                      className="rounded-full bg-[#fb6107] px-5 py-2.5 text-sm font-bold text-snow hover:bg-[#e15403]"
                     >
                       Show All Events
                     </button>
                     <Link
                       to="/host"
-                      className="rounded-full border border-black/15 bg-white px-5 py-2.5 text-sm font-bold text-black hover:border-[#5c8001]"
+                      className="rounded-full border border-black/15 bg-white px-5 py-2.5 text-sm font-bold text-black hover:border-olive"
                     >
                       Host an Event
                     </Link>
@@ -642,10 +640,10 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
           {/* 5. Organizer Promo Banner */}
           <section className="bg-white py-16">
             <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-              <div className="relative overflow-hidden rounded-[28px] border border-black/10 bg-gradient-to-br from-[#FFF9F2] via-[#FFFDF8] to-[#F4F9EA] p-8 shadow-editorial sm:p-12">
+              <div className="relative overflow-hidden rounded-[28px] border border-black/10 bg-gradient-to-br from-warm via-warm to-limewash p-8 shadow-editorial sm:p-12">
                 <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-12">
                   <div className="lg:col-span-7">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7cb518]/15 px-3 py-1 text-xs font-extrabold text-[#5c8001]">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7cb518]/15 px-3 py-1 text-xs font-extrabold text-olive">
                       <CheckCircle2 className="h-3.5 w-3.5 text-[#7cb518]" />
                       Pingvite For Organizers
                     </span>
@@ -677,7 +675,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
                     <div className="mt-8 flex flex-wrap items-center gap-3.5">
                       <Link
                         to="/host"
-                        className="inline-flex items-center gap-2 rounded-full bg-[#fb6107] px-7 py-3.5 text-sm font-extrabold text-white shadow-md transition hover:bg-[#e15403]"
+                        className="inline-flex items-center gap-2 rounded-full bg-[#fb6107] px-7 py-3.5 text-sm font-extrabold text-snow shadow-md transition hover:bg-[#e15403]"
                       >
                         Get Started For Free
                         <ArrowRight className="h-4 w-4" />
@@ -695,24 +693,24 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
                   <div className="lg:col-span-5">
                     <div className="rounded-[24px] border border-black/10 bg-white p-6 shadow-editorial">
                       <div className="flex items-center justify-between">
-                        <span className="rounded-full bg-[#f3de2c] px-3 py-1 text-[11px] font-extrabold text-black">
+                        <span className="rounded-full bg-[#f3de2c] px-3 py-1 text-[11px] font-extrabold text-ink">
                           All-In-One Toolkit
                         </span>
-                        <span className="text-xs font-bold text-[#5c8001]">Live Preview</span>
+                        <span className="text-xs font-bold text-olive">Live Preview</span>
                       </div>
                       <div className="mt-5 space-y-3">
-                        <div className="flex items-center justify-between rounded-2xl bg-[#F9F8F6] p-3.5">
+                        <div className="flex items-center justify-between rounded-2xl bg-cream p-3.5">
                           <div>
                             <div className="text-xs font-bold text-black/55">Ticket Sales</div>
                             <div className="text-lg font-extrabold text-black">
                               ₹1,48,200 · 184 sold
                             </div>
                           </div>
-                          <span className="rounded-full bg-[#7cb518]/15 px-2.5 py-1 text-xs font-extrabold text-[#5c8001]">
+                          <span className="rounded-full bg-[#7cb518]/15 px-2.5 py-1 text-xs font-extrabold text-olive">
                             +24% today
                           </span>
                         </div>
-                        <div className="rounded-2xl border-2 border-dashed border-[#fb6107]/40 bg-[#FFF9F4] p-4">
+                        <div className="rounded-2xl border-2 border-dashed border-[#fb6107]/40 bg-warm p-4">
                           <div className="text-xs font-extrabold uppercase tracking-wider text-[#fb6107]">
                             Built-In Invitation Card
                           </div>

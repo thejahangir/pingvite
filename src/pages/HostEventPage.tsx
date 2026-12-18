@@ -1,11 +1,15 @@
-import React, { useMemo, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import React, { Suspense, lazy, useEffect, useMemo, useState } from 'react';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeft,
   ArrowRight,
   BarChart3,
   CheckCircle2,
   CreditCard,
+  Gift,
+  Heart,
+  Loader2,
+  Lock,
   Globe,
   MapPin,
   Palette,
@@ -18,29 +22,17 @@ import {
 } from 'lucide-react';
 import { usePingvite } from '../context/PingviteContext';
 import { Underlined } from '../components/BrushStroke';
+import { CoverPicker, useCoverUpload } from '../components/CoverPicker';
+import { Select } from '../components/Select';
+import { COVER_PHOTOS, defaultCoverFor } from '../data/coverPhotos';
 import type { CurrencyCode } from '../types/pingvite';
 import { formatEventDate, formatMoney } from '../lib/format';
 import { CITY_GROUPS } from '../data/cities';
 import { localTimeToIso, REGION_TIMES } from '../lib/timezones';
 
-const COVER_PRESETS = [
-  {
-    label: 'Live Music & Courtyard',
-    url: 'https://images.unsplash.com/photo-1511192336575-5a79af67a629?auto=format&fit=crop&w=1200&q=80',
-  },
-  {
-    label: 'Summit & Stage',
-    url: 'https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&w=1200&q=80',
-  },
-  {
-    label: 'Supper Club & Dining',
-    url: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=1200&q=80',
-  },
-  {
-    label: 'Desert & Outdoor',
-    url: 'https://images.unsplash.com/photo-1509316785289-025f5b846b35?auto=format&fit=crop&w=1200&q=80',
-  },
-];
+const PersonalHost = lazy(() =>
+  import('../components/celebration/PersonalHost').then((m) => ({ default: m.PersonalHost }))
+);
 
 interface DraftTier {
   name: string;
@@ -56,6 +48,25 @@ export const HostEventPage: React.FC = () => {
     cities.find((c) => c.name === 'Bengaluru')!;
   const startPrices = startCity.defaultCurrency === 'INR' ? [799, 1199] : [80, 120];
   const navigate = useNavigate();
+  const location = useLocation();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const personal = searchParams.get('type') === 'personal';
+  const editSlug = personal ? searchParams.get('edit') : null;
+  const chooseKind = (next: boolean) => {
+    if (next === personal) return;
+    setSearchParams(next ? { type: 'personal' } : {}, { replace: true });
+  };
+
+  // "My Dashboard" in the account menu lands on the dashboard panel.
+  useEffect(() => {
+    if (location.hash !== '#dashboard') return;
+    const panel = document.getElementById('dashboard');
+    if (!panel) return;
+    const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    requestAnimationFrame(() =>
+      panel.scrollIntoView({ behavior: smooth ? 'smooth' : 'instant', block: 'start' })
+    );
+  }, [location.key, location.hash]);
 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [publishing, setPublishing] = useState(false);
@@ -68,7 +79,13 @@ export const HostEventPage: React.FC = () => {
   const [highlightText, setHighlightText] = useState(
     'Curated local experience\nInstant QR pass entry\nRefreshments included'
   );
-  const [coverImage, setCoverImage] = useState(COVER_PRESETS[0].url);
+  /** The host's pick; until there is one, the cover follows the category. */
+  const [chosenCover, setCoverImage] = useState<string | null>(null);
+  const coverImage = chosenCover ?? defaultCoverFor(categorySlug);
+  const coverUpload = useCoverUpload(setCoverImage);
+  // While the host's photo uploads, the review shows it from their device.
+  const coverShown =
+    coverUpload.busy && coverUpload.localPreview ? coverUpload.localPreview : coverImage;
 
   // Step 2: Date, Time & Location
   const [isOnline, setIsOnline] = useState(false);
@@ -182,32 +199,47 @@ export const HostEventPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F9F8F6] pb-20 text-black">
+    <div className="min-h-screen bg-cream pb-20 text-black">
       {/* Organizer Overview Hero */}
-      <section className="border-b border-black/10 bg-gradient-to-br from-[#FFFDF8] via-white to-[#F4F9EA] py-12">
+      <section className="border-b border-black/10 bg-gradient-to-br from-warm via-white to-limewash py-12">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12">
             <div className="lg:col-span-7">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3de2c] px-3.5 py-1 text-xs font-extrabold text-black">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3de2c] px-3.5 py-1 text-xs font-extrabold text-ink">
                 <Sparkles className="h-3.5 w-3.5" />
-                Organizer Studio · pingvite.in
+                {personal ? 'Celebration Studio · free' : 'Organizer Studio · pingvite.in'}
               </span>
-              <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-black sm:text-5xl">
-                Host effortlessly. Sell tickets & send custom <Underlined>invitations.</Underlined>
-              </h1>
+              {personal ? (
+                <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-black sm:text-5xl">
+                  Celebrate your people. A beautiful invite for every <Underlined>occasion.</Underlined>
+                </h1>
+              ) : (
+                <h1 className="mt-4 text-3xl font-extrabold tracking-tight text-black sm:text-5xl">
+                  Host effortlessly. Sell tickets & send custom <Underlined>invitations.</Underlined>
+                </h1>
+              )}
               <p className="mt-5 max-w-2xl text-base text-black/75">
-                Built for creators, supper clubs, summits, and community hosts across India and the
-                Middle East. Publish in minutes with zero clutter.
+                {personal
+                  ? 'Birthdays, anniversaries, get-togethers and more. Design the card, share one private link, and watch the replies come in. No fees, ever.'
+                  : 'Built for creators, supper clubs, summits, and community hosts across India and the Middle East. Publish in minutes with zero clutter.'}
               </p>
             </div>
 
             <div className="grid grid-cols-2 gap-3 lg:col-span-5">
-              {[
+              {(personal
+                ? [
+                    { icon: Gift, title: 'Free, always', desc: 'No fees for you or guests', color: 'text-[#fb6107]' },
+                    { icon: Palette, title: 'Designed cards', desc: 'Photos, layouts & fonts', color: 'text-[#7cb518]' },
+                    { icon: Users, title: 'RSVP tracking', desc: 'Going, maybe & head count', color: 'text-olive' },
+                    { icon: Lock, title: 'Invite-only', desc: 'Never listed publicly', color: 'text-[#fbb02d]' },
+                  ]
+                : [
                 { icon: Zap, title: 'Zero Setup Hassle', desc: 'Go live in under 5 mins', color: 'text-[#fb6107]' },
-                { icon: BarChart3, title: 'Real-Time Sales', desc: 'Live tier & RSVP tracking', color: 'text-[#5c8001]' },
+                { icon: BarChart3, title: 'Real-Time Sales', desc: 'Live tier & RSVP tracking', color: 'text-olive' },
                 { icon: CreditCard, title: 'Instant Payouts', desc: 'INR & AED settlements', color: 'text-[#fbb02d]' },
                 { icon: Palette, title: 'Invitation Studio', desc: 'Designer cards included', color: 'text-[#7cb518]' },
-              ].map((b) => (
+                  ]
+              ).map((b) => (
                 <div
                   key={b.title}
                   className="rounded-[20px] border border-black/10 bg-white p-4 shadow-sm"
@@ -222,7 +254,106 @@ export const HostEventPage: React.FC = () => {
         </div>
       </section>
 
-      <div className="mx-auto mt-10 max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto mt-8 max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div
+          role="tablist"
+          aria-label="What are you hosting?"
+          className="grid grid-cols-1 gap-3 sm:grid-cols-2"
+        >
+          {[
+            {
+              id: 'ticketed',
+              on: !personal,
+              icon: Ticket,
+              title: 'Ticketed event',
+              desc: 'Sell tickets to a public event, listed on Pingvite',
+              tag: 'Fees apply',
+            },
+            {
+              id: 'personal',
+              on: personal,
+              icon: Heart,
+              title: 'Personal celebration',
+              desc: 'Birthdays, anniversaries, weddings & get-togethers',
+              tag: 'Free · Private link',
+            },
+          ].map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              role="tab"
+              id={`host-tab-${t.id}`}
+              aria-selected={t.on}
+              aria-controls="host-panel"
+              tabIndex={t.on ? 0 : -1}
+              onClick={() => chooseKind(t.id === 'personal')}
+              onKeyDown={(e) => {
+                if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+                e.preventDefault();
+                chooseKind(!personal);
+                document.getElementById(`host-tab-${personal ? 'ticketed' : 'personal'}`)?.focus();
+              }}
+              className={`group flex items-center gap-4 rounded-[22px] border-2 p-4 text-left transition focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-[#fb6107]/30 ${
+                t.on
+                  ? 'border-[#fb6107] bg-white shadow-md'
+                  : 'border-black/10 bg-white/60 hover:border-black/25 hover:bg-white'
+              }`}
+            >
+              <span
+                className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl transition ${
+                  t.on ? 'bg-[#fb6107] text-snow' : 'bg-black/5 text-black/60 group-hover:text-black'
+                }`}
+              >
+                <t.icon className="h-6 w-6" aria-hidden="true" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                  <span className="text-base font-extrabold text-black">{t.title}</span>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                      t.id === 'personal' ? 'bg-limewash text-olive' : 'bg-black/5 text-black/60'
+                    }`}
+                  >
+                    {t.tag}
+                  </span>
+                </span>
+                <span className="mt-0.5 block text-sm text-black/65">{t.desc}</span>
+              </span>
+              <span
+                aria-hidden="true"
+                className={`h-5 w-5 shrink-0 rounded-full border-2 transition ${
+                  t.on ? 'border-[#fb6107] bg-[#fb6107] shadow-[inset_0_0_0_3px_white]' : 'border-black/25'
+                }`}
+              />
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {personal ? (
+        <div
+          id="host-panel"
+          role="tabpanel"
+          aria-labelledby="host-tab-personal"
+          className="mx-auto mt-8 max-w-7xl px-4 sm:px-6 lg:px-8"
+        >
+          <Suspense
+            fallback={
+              <div className="flex items-center justify-center gap-2 py-24 text-sm font-semibold text-black/60">
+                <Loader2 className="h-5 w-5 animate-spin" /> Opening the studio…
+              </div>
+            }
+          >
+            <PersonalHost editSlug={editSlug} />
+          </Suspense>
+        </div>
+      ) : (
+      <div
+        id="host-panel"
+        role="tabpanel"
+        aria-labelledby="host-tab-ticketed"
+        className="mx-auto mt-8 max-w-7xl px-4 sm:px-6 lg:px-8"
+      >
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left: Multi-step Event Creation Wizard */}
           <div className="lg:col-span-7">
@@ -244,10 +375,10 @@ export const HostEventPage: React.FC = () => {
                       onClick={() => !publishedSlug && setStep(s)}
                       className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-extrabold transition ${
                         step === s
-                          ? 'bg-[#fb6107] text-white'
+                          ? 'bg-[#fb6107] text-snow'
                           : step > s
-                          ? 'bg-[#7cb518]/25 text-[#3f5800]'
-                          : 'bg-[#F9F8F6] text-black/50'
+                          ? 'bg-[#7cb518]/25 text-olive-deep'
+                          : 'bg-cream text-black/50'
                       }`}
                     >
                       {s}
@@ -258,7 +389,7 @@ export const HostEventPage: React.FC = () => {
 
               {publishedSlug ? (
                 <div className="py-10 text-center">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#7cb518]/15 text-[#5c8001]">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#7cb518]/15 text-olive">
                     <CheckCircle2 className="h-9 w-9" />
                   </div>
                   <h3 className="mt-4 text-2xl font-extrabold text-black">
@@ -272,13 +403,13 @@ export const HostEventPage: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => navigate(`/events/${publishedSlug}`)}
-                      className="rounded-full bg-[#fb6107] px-6 py-3 text-sm font-extrabold text-white hover:bg-[#e15403]"
+                      className="rounded-full bg-[#fb6107] px-6 py-3 text-sm font-extrabold text-snow hover:bg-[#e15403]"
                     >
                       View Live Event Page
                     </button>
                     <Link
                       to="/invitations"
-                      className="rounded-full border border-black/15 bg-white px-6 py-3 text-sm font-bold text-black hover:border-[#5c8001]"
+                      className="rounded-full border border-black/15 bg-white px-6 py-3 text-sm font-bold text-black hover:border-olive"
                     >
                       Design Invitation Card
                     </Link>
@@ -314,20 +445,18 @@ export const HostEventPage: React.FC = () => {
                       </div>
 
                       <div>
-                        <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-black/70">
+                        <label
+                          htmlFor="event-category"
+                          className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-black/70"
+                        >
                           Category
                         </label>
-                        <select
+                        <Select
+                          id="event-category"
                           value={categorySlug}
-                          onChange={(e) => setCategorySlug(e.target.value)}
-                          className="w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-sm font-semibold text-black focus:border-[#fb6107] focus:outline-none"
-                        >
-                          {categories.map((c) => (
-                            <option key={c.id} value={c.slug}>
-                              {c.name}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={setCategorySlug}
+                          options={categories.map((c) => ({ value: c.slug, label: c.name }))}
+                        />
                       </div>
 
                       <div>
@@ -343,41 +472,14 @@ export const HostEventPage: React.FC = () => {
                         />
                       </div>
 
-                      <div>
-                        <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-black/70">
-                          Cover Image Preset or Custom URL
-                        </label>
-                        <div className="mb-2.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                          {COVER_PRESETS.map((preset) => (
-                            <button
-                              key={preset.label}
-                              type="button"
-                              onClick={() => setCoverImage(preset.url)}
-                              className={`overflow-hidden rounded-xl border-2 text-left transition ${
-                                coverImage === preset.url
-                                  ? 'border-[#7cb518]'
-                                  : 'border-transparent opacity-75 hover:opacity-100'
-                              }`}
-                            >
-                              <img
-                                src={preset.url}
-                                alt={preset.label}
-                                className="h-14 w-full object-cover"
-                              />
-                              <div className="truncate bg-[#F9F8F6] px-2 py-1 text-[10px] font-bold">
-                                {preset.label}
-                              </div>
-                            </button>
-                          ))}
-                        </div>
-                        <input
-                          type="url"
-                          value={coverImage}
-                          onChange={(e) => setCoverImage(e.target.value)}
-                          placeholder="https://..."
-                          className="w-full rounded-xl border border-black/15 px-3.5 py-2 text-xs text-black focus:border-[#fb6107] focus:outline-none"
-                        />
-                      </div>
+                      <CoverPicker
+                        value={coverImage}
+                        onChange={setCoverImage}
+                        presets={COVER_PHOTOS}
+                        category={categorySlug}
+                        categories={categories}
+                        upload={coverUpload}
+                      />
                     </>
                   )}
 
@@ -389,8 +491,8 @@ export const HostEventPage: React.FC = () => {
                           onClick={() => setIsOnline(false)}
                           className={`flex flex-1 items-center justify-center gap-2 rounded-2xl border p-4 text-sm font-extrabold transition ${
                             !isOnline
-                              ? 'border-[#fb6107] bg-[#FFF8F3] text-[#fb6107]'
-                              : 'border-black/12 bg-[#F9F8F6] text-black/70'
+                              ? 'border-[#fb6107] bg-warm text-[#fb6107]'
+                              : 'border-black/12 bg-cream text-black/70'
                           }`}
                         >
                           <MapPin className="h-4 w-4" />
@@ -401,8 +503,8 @@ export const HostEventPage: React.FC = () => {
                           onClick={() => setIsOnline(true)}
                           className={`flex flex-1 items-center justify-center gap-2 rounded-2xl border p-4 text-sm font-extrabold transition ${
                             isOnline
-                              ? 'border-[#5c8001] bg-[#F4F9EA] text-[#5c8001]'
-                              : 'border-black/12 bg-[#F9F8F6] text-black/70'
+                              ? 'border-olive bg-limewash text-olive'
+                              : 'border-black/12 bg-cream text-black/70'
                           }`}
                         >
                           <Globe className="h-4 w-4" />
@@ -412,24 +514,24 @@ export const HostEventPage: React.FC = () => {
 
                       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <div>
-                          <label className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-black/70">
+                          <label
+                            htmlFor="event-city"
+                            className="mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-black/70"
+                          >
                             Host City
                           </label>
-                          <select
+                          <Select
+                            id="event-city"
                             value={city}
-                            onChange={(e) => handleCitySelect(e.target.value)}
-                            className="w-full rounded-xl border border-black/15 bg-white px-4 py-3 text-sm font-semibold text-black focus:border-[#fb6107] focus:outline-none"
-                          >
-                            {CITY_GROUPS.map((group) => (
-                              <optgroup key={group.label} label={group.label}>
-                                {group.cities.map(([name]) => (
-                                  <option key={name} value={name}>
-                                    {name}
-                                  </option>
-                                ))}
-                              </optgroup>
-                            ))}
-                          </select>
+                            onChange={handleCitySelect}
+                            options={CITY_GROUPS.flatMap((group) =>
+                              group.cities.map(([name]) => ({
+                                value: name,
+                                label: name,
+                                group: group.label,
+                              }))
+                            )}
+                          />
                         </div>
 
                         {!isOnline ? (
@@ -494,7 +596,7 @@ export const HostEventPage: React.FC = () => {
                           <label className="block text-xs font-extrabold uppercase tracking-wider text-black/70">
                             Ticket Currency
                           </label>
-                          <div className="mt-1.5 inline-flex rounded-full border border-black/12 bg-[#F9F8F6] p-1">
+                          <div className="mt-1.5 inline-flex rounded-full border border-black/12 bg-cream p-1">
                             {(['INR', 'AED'] as const).map((curr) => (
                               <button
                                 key={curr}
@@ -502,7 +604,7 @@ export const HostEventPage: React.FC = () => {
                                 onClick={() => handleCurrencyChange(curr)}
                                 className={`rounded-full px-4 py-1.5 text-xs font-extrabold transition ${
                                   currency === curr
-                                    ? 'bg-[#fb6107] text-white'
+                                    ? 'bg-[#fb6107] text-snow'
                                     : 'text-black/70 hover:text-black'
                                 }`}
                               >
@@ -515,7 +617,7 @@ export const HostEventPage: React.FC = () => {
                         <button
                           type="button"
                           onClick={addTier}
-                          className="inline-flex items-center gap-1.5 rounded-full border border-[#5c8001]/40 bg-[#7cb518]/15 px-4 py-2 text-xs font-extrabold text-[#5c8001] hover:bg-[#7cb518]/20"
+                          className="inline-flex items-center gap-1.5 rounded-full border border-olive/40 bg-[#7cb518]/15 px-4 py-2 text-xs font-extrabold text-olive hover:bg-[#7cb518]/20"
                         >
                           <Plus className="h-3.5 w-3.5" />
                           Add Ticket Tier
@@ -526,7 +628,7 @@ export const HostEventPage: React.FC = () => {
                         {tiers.map((tier, idx) => (
                           <div
                             key={idx}
-                            className="grid grid-cols-1 gap-3 rounded-2xl border border-black/10 bg-[#F9F8F6] p-4 sm:grid-cols-12 sm:items-end"
+                            className="grid grid-cols-1 gap-3 rounded-2xl border border-black/10 bg-cream p-4 sm:grid-cols-12 sm:items-end"
                           >
                             <div className="sm:col-span-5">
                               <label className="mb-1 block text-[11px] font-bold text-black/60">
@@ -596,14 +698,14 @@ export const HostEventPage: React.FC = () => {
 
                   {step === 4 && (
                     <div className="space-y-4">
-                      <div className="overflow-hidden rounded-[20px] border border-black/10 bg-[#F9F8F6]">
+                      <div className="overflow-hidden rounded-[20px] border border-black/10 bg-cream">
                         <img
-                          src={coverImage}
+                          src={coverShown}
                           alt="Event preview"
                           className="h-44 w-full object-cover"
                         />
                         <div className="p-5">
-                          <span className="rounded-full bg-[#f3de2c] px-2.5 py-1 text-[11px] font-extrabold text-black">
+                          <span className="rounded-full bg-[#f3de2c] px-2.5 py-1 text-[11px] font-extrabold text-ink">
                             {categories.find((c) => c.slug === categorySlug)?.name}
                           </span>
                           <h3 className="mt-2.5 text-xl font-extrabold text-black">
@@ -644,7 +746,7 @@ export const HostEventPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setStep((s) => ((s + 1) as 1 | 2 | 3 | 4))}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-[#fb6107] px-6 py-2.5 text-xs font-extrabold text-white hover:bg-[#e15403]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-[#fb6107] px-6 py-2.5 text-xs font-extrabold text-snow hover:bg-[#e15403]"
                       >
                         Continue
                         <ArrowRight className="h-3.5 w-3.5" />
@@ -652,12 +754,18 @@ export const HostEventPage: React.FC = () => {
                     ) : (
                       <button
                         type="button"
-                        disabled={publishing}
+                        disabled={publishing || coverUpload.busy || coverUpload.status === 'error'}
                         onClick={handlePublish}
-                        className="inline-flex items-center gap-2 rounded-full bg-[#fb6107] px-7 py-3 text-sm font-extrabold text-white shadow-md hover:bg-[#e15403] disabled:opacity-50"
+                        className="inline-flex items-center gap-2 rounded-full bg-[#fb6107] px-7 py-3 text-sm font-extrabold text-snow shadow-md hover:bg-[#e15403] disabled:opacity-50"
                       >
                         <CheckCircle2 className="h-4 w-4" />
-                        {publishing ? 'Publishing Event...' : 'Publish Event Live'}
+                        {publishing
+                          ? 'Publishing Event...'
+                          : coverUpload.busy
+                            ? 'Finishing photo upload…'
+                            : coverUpload.status === 'error'
+                              ? 'Cover photo not saved (step 1)'
+                              : 'Publish Event Live'}
                       </button>
                     )}
                   </div>
@@ -667,17 +775,17 @@ export const HostEventPage: React.FC = () => {
           </div>
 
           {/* Right: Simple Organizer Dashboard */}
-          <div className="lg:col-span-5 space-y-6">
+          <div id="dashboard" className="scroll-mt-24 lg:col-span-5 space-y-6">
             <div className="rounded-[24px] border border-black/10 bg-white p-6 shadow-editorial">
               <div className="flex items-center justify-between">
                 <h2 className="text-lg font-extrabold text-black">Organizer Dashboard</h2>
-                <span className="rounded-full bg-[#7cb518]/15 px-2.5 py-1 text-[11px] font-extrabold text-[#5c8001]">
+                <span className="rounded-full bg-[#7cb518]/15 px-2.5 py-1 text-[11px] font-extrabold text-olive">
                   Live Stats
                 </span>
               </div>
 
               <div className="mt-4 grid grid-cols-3 gap-3">
-                <div className="rounded-2xl bg-[#F9F8F6] p-3.5">
+                <div className="rounded-2xl bg-cream p-3.5">
                   <div className="flex items-center gap-1 text-[11px] font-bold text-black/55">
                     <Ticket className="h-3.5 w-3.5 text-[#fb6107]" />
                     Events
@@ -686,22 +794,22 @@ export const HostEventPage: React.FC = () => {
                     {hostedEvents.length}
                   </div>
                 </div>
-                <div className="rounded-2xl bg-[#F9F8F6] p-3.5">
+                <div className="rounded-2xl bg-cream p-3.5">
                   <div className="flex items-center gap-1 text-[11px] font-bold text-black/55">
-                    <Users className="h-3.5 w-3.5 text-[#5c8001]" />
+                    <Users className="h-3.5 w-3.5 text-olive" />
                     Passes Sold
                   </div>
                   <div className="mt-1 text-xl font-extrabold text-black">
                     {dashboardMetrics.registrations}
                   </div>
                 </div>
-                <div className="rounded-2xl bg-[#F9F8F6] p-3.5">
+                <div className="rounded-2xl bg-cream p-3.5">
                   <div className="text-[11px] font-bold text-black/55">Sales</div>
                   <div className="mt-1 text-sm font-extrabold text-black">
                     ₹{dashboardMetrics.inrRevenue.toLocaleString('en-IN')}
                   </div>
                   {dashboardMetrics.aedRevenue > 0 && (
-                    <div className="text-xs font-bold text-[#5c8001]">
+                    <div className="text-xs font-bold text-olive">
                       + AED {dashboardMetrics.aedRevenue.toLocaleString('en-US')}
                     </div>
                   )}
@@ -723,7 +831,7 @@ export const HostEventPage: React.FC = () => {
                     <Link
                       key={ev.id}
                       to={`/events/${ev.slug}`}
-                      className="block rounded-2xl border border-black/8 bg-[#FAFAFA] p-3.5 transition hover:border-[#fb6107]"
+                      className="block rounded-2xl border border-black/8 bg-canvas p-3.5 transition hover:border-[#fb6107]"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
@@ -732,7 +840,7 @@ export const HostEventPage: React.FC = () => {
                             {ev.city} · {formatEventDate(ev.startTime, ev.country).fullDate}
                           </div>
                         </div>
-                        <span className="shrink-0 text-xs font-extrabold text-[#5c8001]">
+                        <span className="shrink-0 text-xs font-extrabold text-olive">
                           {formatMoney(rev, curr)}
                         </span>
                       </div>
@@ -755,7 +863,7 @@ export const HostEventPage: React.FC = () => {
                 })}
               </div>
 
-              <div className="mt-5 rounded-2xl bg-[#FFF7EC] p-4">
+              <div className="mt-5 rounded-2xl bg-warm p-4">
                 <div className="flex items-center justify-between gap-3">
                   <div>
                     <div className="text-sm font-extrabold text-black">Need custom invites?</div>
@@ -765,7 +873,7 @@ export const HostEventPage: React.FC = () => {
                   </div>
                   <Link
                     to="/invitations"
-                    className="shrink-0 rounded-full bg-[#fb6107] px-4 py-2 text-xs font-extrabold text-white hover:bg-[#e15403]"
+                    className="shrink-0 rounded-full bg-[#fb6107] px-4 py-2 text-xs font-extrabold text-snow hover:bg-[#e15403]"
                   >
                     Open Studio
                   </Link>
@@ -775,6 +883,7 @@ export const HostEventPage: React.FC = () => {
           </div>
         </div>
       </div>
+      )}
     </div>
   );
 };

@@ -45,7 +45,7 @@ const OptionCard: React.FC<OptionCardProps> = ({ event, voters, isLeader, chosen
         {(closed || isLeader) && (
           <span
             className={`absolute left-3 top-3 rounded-full px-3 py-1 text-xs font-extrabold ${
-              closed ? 'bg-black text-white' : 'bg-[#f3de2c] text-black'
+              closed ? 'bg-black text-white' : 'bg-[#f3de2c] text-ink'
             }`}
           >
             {ended ? 'Ended' : closed ? 'Sold out' : 'Most votes'}
@@ -68,7 +68,7 @@ const OptionCard: React.FC<OptionCardProps> = ({ event, voters, isLeader, chosen
           <span className="text-base font-extrabold">{details.price}</span>
           <Link
             to={`/events/${event.slug}`}
-            className="text-sm font-bold text-[#c24700] hover:underline"
+            className="text-sm font-bold text-rust hover:underline"
           >
             {closed ? 'See event' : 'See and book'}
           </Link>
@@ -186,15 +186,15 @@ const Shortlist: React.FC<{ ping: PingDTO }> = ({ ping }) => {
           <button
             type="submit"
             disabled={isSaving || !hasChanges}
-            className="rounded-full bg-[#fb6107] px-7 py-3.5 text-sm font-extrabold text-white transition-colors enabled:hover:bg-[#e15403] disabled:opacity-60"
+            className="rounded-full bg-[#fb6107] px-7 py-3.5 text-sm font-extrabold text-snow transition-colors enabled:hover:bg-[#e15403] disabled:opacity-60"
           >
             {submitLabel}
           </button>
         </div>
         <div aria-live="polite" className="mt-3 text-sm font-bold">
-          {error && <p className="text-[#b42318]">{error}</p>}
+          {error && <p className="text-danger">{error}</p>}
           {!error && !hasChanges && (
-            <p className="text-[#5c8001]">Your vote is in. You can change it any time.</p>
+            <p className="text-olive">Your vote is in. You can change it any time.</p>
           )}
         </div>
       </form>
@@ -232,7 +232,7 @@ export const PingPage: React.FC = () => {
           </p>
           <Link
             to="/explore"
-            className="mt-6 inline-block rounded-full bg-[#fb6107] px-6 py-3 text-sm font-extrabold text-white hover:bg-[#e15403]"
+            className="mt-6 inline-block rounded-full bg-[#fb6107] px-6 py-3 text-sm font-extrabold text-snow hover:bg-[#e15403]"
           >
             Explore events
           </Link>

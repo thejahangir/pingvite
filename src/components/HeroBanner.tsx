@@ -58,7 +58,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
   const showNext = () => setActiveId(events[(activeIndex + 1) % events.length].id);
 
   return (
-    <section className="relative isolate w-full overflow-hidden bg-[#1c1410] text-white">
+    <section className="relative isolate w-full overflow-hidden bg-[#1c1410] text-snow">
       {/* Full-width background */}
       {events.map((event, index) => (
         <img
@@ -74,7 +74,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
         />
       ))}
       <div
-        className="absolute inset-0 -z-10 bg-black/55 lg:bg-transparent lg:bg-gradient-to-r lg:from-black/90 lg:via-black/60 lg:to-black/20"
+        className="absolute inset-0 -z-10 bg-ink/55 lg:bg-transparent lg:bg-gradient-to-r lg:from-ink/90 lg:via-ink/60 lg:to-ink/20"
         aria-hidden="true"
       />
 
@@ -85,7 +85,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
             <button
               type="button"
               onClick={moment.onShow}
-              className="mb-5 inline-flex items-center gap-2 rounded-full bg-white/15 py-1.5 pl-2.5 pr-3.5 text-xs font-bold text-white ring-1 ring-white/25 backdrop-blur-sm transition hover:bg-white/25 sm:text-sm"
+              className="mb-5 inline-flex items-center gap-2 rounded-full bg-snow/15 py-1.5 pl-2.5 pr-3.5 text-xs font-bold text-snow ring-1 ring-snow/25 backdrop-blur-sm transition hover:bg-snow/25 sm:text-sm"
             >
               <span className="h-2 w-2 rounded-full bg-[#7cb518]" aria-hidden="true" />
               {moment.label} · {moment.count} {moment.count === 1 ? 'event' : 'events'}
@@ -102,7 +102,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               .
             </span>
           </h1>
-          <p className="mt-7 max-w-xl text-base leading-relaxed text-white/90 sm:mt-9 sm:text-lg">
+          <p className="mt-7 max-w-xl text-base leading-relaxed text-snow/90 sm:mt-9 sm:text-lg">
             Concerts, supper clubs, workshops and weekend escapes across India and the Middle East.
             Find your next plan and get your QR ticket in seconds.
           </p>
@@ -114,21 +114,21 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
           <div className="mt-7 flex flex-wrap items-center gap-3.5">
             <a
               href="#upcoming-events"
-              className="inline-flex items-center gap-2 rounded-full bg-[#fb6107] px-7 py-4 text-sm font-extrabold text-white transition hover:bg-[#e15403]"
+              className="inline-flex items-center gap-2 rounded-full bg-[#fb6107] px-7 py-4 text-sm font-extrabold text-snow transition hover:bg-[#e15403]"
             >
               Find events
               <ArrowRight className="h-4 w-4" aria-hidden="true" />
             </a>
             <Link
               to="/host"
-              className="inline-flex items-center rounded-full border-2 border-white/70 px-7 py-3.5 text-sm font-extrabold text-white transition hover:border-white hover:bg-white hover:text-black"
+              className="inline-flex items-center rounded-full border-2 border-snow/70 px-7 py-3.5 text-sm font-extrabold text-snow transition hover:border-snow hover:bg-snow hover:text-ink"
             >
               Host an event
             </Link>
           </div>
 
           {cityCount > 0 && (
-            <p className="mt-6 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-semibold text-white/90">
+            <p className="mt-6 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm font-semibold text-snow/90">
               <span
                 className="h-2.5 w-2.5 shrink-0 rounded-full bg-[#7cb518] ring-4 ring-[#7cb518]/35"
                 aria-hidden="true"
@@ -139,7 +139,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
               </span>
               <Link
                 to="/explore?view=map"
-                className="inline-flex items-center gap-1 font-extrabold text-white underline decoration-[#7cb518] decoration-2 underline-offset-4 hover:decoration-white"
+                className="inline-flex items-center gap-1 font-extrabold text-snow underline decoration-[#7cb518] decoration-2 underline-offset-4 hover:decoration-snow"
               >
                 <MapIcon className="h-4 w-4" aria-hidden="true" />
                 See the map
@@ -176,7 +176,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                     key={event.id}
                     className={`col-start-1 row-start-1 flex min-w-0 flex-col px-5 transition-all duration-700 ease-out motion-reduce:transition-none sm:px-6 ${position}`}
                   >
-                    <span className="text-xs font-bold text-[#5c8001]">{cardKicker(event)}</span>
+                    <span className="text-xs font-bold text-olive">{cardKicker(event)}</span>
                     <h2 className="mt-1.5 line-clamp-2 text-xl font-extrabold leading-snug tracking-tight">
                       {event.title}
                     </h2>
@@ -195,7 +195,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                       <Link
                         to={`/events/${event.slug}`}
                         state={FROM_LIST}
-                        className="inline-flex items-center gap-1.5 rounded-full bg-black px-5 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-[#fb6107]"
+                        className="inline-flex items-center gap-1.5 rounded-full bg-black px-5 py-2.5 text-sm font-extrabold text-white transition-colors hover:bg-[#fb6107] hover:text-snow"
                       >
                         View event
                         <ArrowRight className="h-4 w-4" aria-hidden="true" />
@@ -235,7 +235,7 @@ export const HeroBanner: React.FC<HeroBannerProps> = ({
                       />
                       {/* Fills up while the event is showing; the next one follows when full. */}
                       {isActive && playing && (
-                        <span className="absolute inset-x-0 bottom-0 h-1 bg-black/50">
+                        <span className="absolute inset-x-0 bottom-0 h-1 bg-ink/50">
                           <span
                             className="hero-progress block h-full origin-left bg-[#7cb518]"
                             style={{

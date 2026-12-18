@@ -21,12 +21,12 @@ const FeaturedLabel: React.FC = () => (
 
 function getStatusBadge(event: EventDTO): { label: string; className: string } | null {
   const availability = getAvailability(event);
-  if (availability === 'sold-out') return { label: 'Sold out', className: 'bg-black text-white' };
+  if (availability === 'sold-out') return { label: 'Sold out', className: 'bg-ink text-snow' };
   if (availability === 'selling-fast') {
-    return { label: 'Selling fast', className: 'bg-[#f3de2c] text-black' };
+    return { label: 'Selling fast', className: 'bg-[#f3de2c] text-ink' };
   }
   if (getLowestPrice(event).price === 0) {
-    return { label: 'Free', className: 'bg-[#7cb518] text-black' };
+    return { label: 'Free', className: 'bg-[#7cb518] text-ink' };
   }
   return null;
 }
@@ -44,7 +44,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event }) => {
   return (
     <article className="group relative flex flex-col overflow-hidden rounded-[22px] border border-black/10 bg-white shadow-editorial transition duration-200 hover:-translate-y-1 hover:shadow-editorial-hover motion-reduce:hover:translate-y-0">
       <Link to={`/events/${event.slug}`} state={FROM_LIST} className="flex h-full flex-col">
-        <div className="relative h-44 w-full overflow-hidden bg-[#F9F8F6]">
+        <div className="relative h-44 w-full overflow-hidden bg-cream">
           {!imgError ? (
             <img
               src={event.coverImage}
@@ -61,7 +61,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event }) => {
 
           {/* Category Badge */}
           <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
-            <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-[#5c8001] shadow-sm backdrop-blur-sm">
+            <span className="inline-flex items-center gap-1 rounded-full bg-white/95 px-2.5 py-1 text-[11px] font-bold text-olive shadow-sm backdrop-blur-sm">
               <CategoryIcon name={event.category.icon} className="h-3 w-3" />
               {event.category.name}
             </span>
@@ -77,8 +77,8 @@ export const EventCard: React.FC<EventCardProps> = ({ event }) => {
           )}
 
           {/* Hover Preview Overlay */}
-          <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-black/75 via-black/35 to-transparent p-3 pr-24 opacity-0 transition duration-200 group-hover:translate-y-0 group-hover:opacity-100">
-            <p className="line-clamp-1 text-xs font-medium text-white">
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 translate-y-2 bg-gradient-to-t from-ink/75 via-ink/35 to-transparent p-3 pr-24 opacity-0 transition duration-200 group-hover:translate-y-0 group-hover:opacity-100">
+            <p className="line-clamp-1 text-xs font-medium text-snow">
               {event.highlights[0] || event.description}
             </p>
           </div>
@@ -108,7 +108,7 @@ export const EventCard: React.FC<EventCardProps> = ({ event }) => {
             </span>
             <span
               title={event.organizer.name}
-              className="inline-flex min-w-0 items-center gap-1 text-xs font-bold text-[#5c8001]"
+              className="inline-flex min-w-0 items-center gap-1 text-xs font-bold text-olive"
             >
               {event.organizer.isVerified && (
                 <BadgeCheck

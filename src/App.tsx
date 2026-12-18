@@ -22,6 +22,7 @@ const InvitePage = lazyPage(() => import('./pages/InvitePage'), 'InvitePage');
 const MyTicketsPage = lazyPage(() => import('./pages/MyTicketsPage'), 'MyTicketsPage');
 const HostEventPage = lazyPage(() => import('./pages/HostEventPage'), 'HostEventPage');
 const SavedPage = lazyPage(() => import('./pages/SavedPage'), 'SavedPage');
+const CelebrationPage = lazyPage(() => import('./pages/CelebrationPage'), 'CelebrationPage');
 const InvitationBuilderPage = lazyPage(
   () => import('./pages/InvitationBuilderPage'),
   'InvitationBuilderPage'
@@ -58,7 +59,9 @@ const queryClient = new QueryClient();
 const hidePrivateLinks = (event: BeforeSendEvent): BeforeSendEvent => {
   const url = new URL(event.url);
   url.searchParams.delete('invite');
-  url.pathname = url.pathname.replace(/^\/(ping|invite)\/.+/, '/$1');
+  url.pathname = url.pathname.replace(/^\/(ping|invite|celebrate)\/.+/, '/$1');
+  // A host's secret key travels after #; it must never be recorded.
+  url.hash = '';
   return { ...event, url: url.toString() };
 };
 
@@ -79,6 +82,7 @@ export function App() {
                     <Route path="/events/:slug" element={<EventDetailPage />} />
                     <Route path="/ping/:slug" element={<PingPage />} />
                     <Route path="/invite/:slug" element={<InvitePage />} />
+                    <Route path="/celebrate/:slug" element={<CelebrationPage />} />
                     <Route path="/my-tickets" element={<MyTicketsPage />} />
                     <Route path="/host" element={<HostEventPage />} />
                     <Route path="/invitations" element={<InvitationBuilderPage />} />

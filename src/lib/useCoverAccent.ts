@@ -8,6 +8,8 @@ export interface CoverAccent {
   accent: string;
   /** In-between shade for thin lines. */
   soft: string;
+  /** The same three for dark mode: a deep wash, and a light shade that reads on it. */
+  dark: { tint: string; accent: string; soft: string };
 }
 
 const cache = new Map<string, CoverAccent | null>();
@@ -61,6 +63,11 @@ function pickAccent(data: Uint8ClampedArray): CoverAccent | null {
     tint: `hsl(${hue} ${Math.min(sat, 60)}% 95%)`,
     accent: `hsl(${hue} ${sat}% 30%)`,
     soft: `hsl(${hue} ${Math.min(sat, 55)}% 82%)`,
+    dark: {
+      tint: `hsl(${hue} ${Math.min(sat, 45)}% 13%)`,
+      accent: `hsl(${hue} ${sat}% 70%)`,
+      soft: `hsl(${hue} ${Math.min(sat, 40)}% 30%)`,
+    },
   };
 }
 

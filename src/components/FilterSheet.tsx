@@ -5,7 +5,7 @@ import { chipClass, DateFilterChips } from './DateFilterChips';
 
 export type SortBy = 'date-asc' | 'price-asc' | 'price-desc';
 
-const SORTS: Array<{ id: SortBy; label: string }> = [
+export const SORTS: Array<{ id: SortBy; label: string }> = [
   { id: 'date-asc', label: 'Soonest first' },
   { id: 'price-asc', label: 'Price: low to high' },
   { id: 'price-desc', label: 'Price: high to low' },
@@ -85,7 +85,7 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
           <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
           Filters
           {active.length > 0 && (
-            <span className="rounded-full bg-[#fb6107] px-1.5 text-[10px] leading-4 text-white">
+            <span className="rounded-full bg-[#fb6107] px-1.5 text-[10px] leading-4 text-snow">
               {active.length}
             </span>
           )}
@@ -116,7 +116,7 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
           // A tap on the dimmed backdrop closes the sheet.
           if (e.target === e.currentTarget) close();
         }}
-        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85vh] w-full max-w-none rounded-t-[24px] bg-white p-0 text-black backdrop:bg-black/40 open:animate-[sheet-up_200ms_ease-out]"
+        className="fixed inset-x-0 bottom-0 top-auto m-0 max-h-[85vh] w-full max-w-none rounded-t-[24px] bg-white p-0 text-black backdrop:bg-ink/40 motion-dialog motion-dialog-sheet"
       >
         <div className="flex max-h-[85vh] flex-col">
           <div className="flex items-center justify-between border-b border-black/8 px-5 py-4">
@@ -212,7 +212,7 @@ export const FilterSheet: React.FC<FilterSheetProps> = ({
             <button
               type="button"
               onClick={close}
-              className="flex-1 rounded-full bg-[#fb6107] px-5 py-3 text-sm font-extrabold text-white hover:bg-[#e15403]"
+              className="flex-1 rounded-full bg-[#fb6107] px-5 py-3 text-sm font-extrabold text-snow hover:bg-[#e15403]"
             >
               {resultCount === 0
                 ? 'No events match'

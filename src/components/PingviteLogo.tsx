@@ -12,7 +12,7 @@ export const PingviteLogo: React.FC<PingviteLogoProps> = ({ size = 'md', showTag
   return (
     <div className="inline-flex items-center gap-2.5 select-none">
       <div
-        className={`${iconDim} relative flex items-center justify-center rounded-2xl bg-[#fb6107] text-white shadow-sm`}
+        className={`${iconDim} relative flex items-center justify-center rounded-2xl bg-[#fb6107] text-snow shadow-sm`}
       >
         <svg viewBox="0 0 36 36" className="h-5 w-5" fill="none" aria-hidden="true">
           <path
@@ -31,7 +31,7 @@ export const PingviteLogo: React.FC<PingviteLogoProps> = ({ size = 'md', showTag
           Ping<span className="text-[#fb6107]">vite</span>
         </span>
         {showTagline && (
-          <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-[#5c8001]">
+          <span className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-olive">
             pingvite.in
           </span>
         )}

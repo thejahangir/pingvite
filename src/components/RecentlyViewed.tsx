@@ -33,7 +33,7 @@ export const RecentlyViewed: React.FC<{ events: EventDTO[] }> = ({ events }) => 
               <Link
                 to={`/events/${event.slug}`}
                 state={FROM_LIST}
-                className="group flex w-56 items-center gap-2.5 rounded-full border border-black/10 bg-[#F9F8F6] py-1 pl-1 pr-3.5 transition hover:border-black/30"
+                className="group flex w-56 items-center gap-2.5 rounded-full border border-black/10 bg-cream py-1 pl-1 pr-3.5 transition hover:border-black/30"
               >
                 <img
                   src={event.coverImage}
@@ -42,7 +42,7 @@ export const RecentlyViewed: React.FC<{ events: EventDTO[] }> = ({ events }) => 
                   className="h-9 w-9 shrink-0 rounded-full object-cover"
                 />
                 <span className="min-w-0">
-                  <span className="block truncate text-xs font-extrabold text-black group-hover:text-[#c24700]">
+                  <span className="block truncate text-xs font-extrabold text-black group-hover:text-rust">
                     {event.title}
                   </span>
                   <span className="block truncate text-[11px] font-medium text-black/60">

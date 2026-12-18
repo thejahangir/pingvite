@@ -186,3 +186,60 @@ model PingVote {
   @@unique([pingId, voterKey])
   @@map("ping_votes")
 }
+
+/// A private celebration (birthday, anniversary, get-together) shared by link.
+/// Free: no tickets or fees. Not listed anywhere; only people with the link can open it.
+model Celebration {
+  id              String    @id @default(cuid())
+  slug            String    @unique
+  /// SHA-256 of the host's secret key; the key itself is only ever in the host's link.
+  manageTokenHash String    @map("manage_token_hash")
+  occasion        String
+  /// Photo, layout, font and colour of the card.
+  design          Json
+  kicker          String    @default("")
+  title           String
+  message         String    @default("")
+  hostName        String    @map("host_name")
+  startsAt        DateTime  @map("starts_at")
+  endsAt          DateTime? @map("ends_at")
+  /// IANA zone the host chose the time in, such as Asia/Kolkata.
+  timeZone        String    @map("time_zone")
+  isOnline        Boolean   @default(false) @map("is_online")
+  venue           String    @default("")
+  mapUrl          String?   @map("map_url")
+  onlineUrl       String?   @map("online_url")
+  dressCode       String    @default("") @map("dress_code")
+  note            String    @default("")
+  rsvpBy          DateTime? @map("rsvp_by")
+  /// How many extra people one reply may bring (0 = just the guest).
+  plusOnes        Int       @default(1) @map("plus_ones")
+  /// active or cancelled
+  status          String    @default("active")
+  createdAt       DateTime  @default(now()) @map("created_at")
+  updatedAt       DateTime  @updatedAt @map("updated_at")
+
+  rsvps CelebrationRsvp[]
+
+  @@map("celebrations")
+}
+
+model CelebrationRsvp {
+  id            String   @id @default(cuid())
+  celebrationId String   @map("celebration_id")
+  /// Random key kept in the guest's browser, so they can change their answer.
+  guestKey      String   @map("guest_key")
+  name          String
+  /// yes, maybe or no
+  response      String
+  /// People in this reply, the guest included.
+  guests        Int      @default(1)
+  note          String   @default("")
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+
+  celebration Celebration @relation(fields: [celebrationId], references: [id], onDelete: Cascade)
+
+  @@unique([celebrationId, guestKey])
+  @@map("celebration_rsvps")
+}

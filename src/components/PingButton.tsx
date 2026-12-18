@@ -23,7 +23,7 @@ export const PingButton: React.FC<{ event: EventDTO; className?: string }> = ({
       className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-extrabold transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
         picked
           ? 'border-black bg-black text-white'
-          : 'border-black/15 bg-white text-black enabled:hover:border-[#fb6107] enabled:hover:text-[#c24700]'
+          : 'border-black/15 bg-white text-black enabled:hover:border-[#fb6107] enabled:hover:text-rust'
       } ${className}`}
     >
       {picked ? (

@@ -22,10 +22,10 @@ const PolicyLayout: React.FC<{
   updatedAt?: string;
   sections: StaticSection[];
 }> = ({ badge, title, subtitle, updatedAt, sections }) => (
-  <div className="min-h-screen bg-[#F9F8F6] py-12 text-black">
+  <div className="min-h-screen bg-cream py-12 text-black">
     <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
       <div className="rounded-[24px] border border-black/10 bg-white p-8 sm:p-12 shadow-editorial">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3de2c] px-3 py-1 text-xs font-extrabold text-black">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3de2c] px-3 py-1 text-xs font-extrabold text-ink">
           <ShieldCheck className="h-3.5 w-3.5" />
           {badge}
         </span>
@@ -54,7 +54,7 @@ const PolicyLayout: React.FC<{
           </Link>
           <Link
             to="/contact"
-            className="rounded-full bg-[#fb6107] px-5 py-2 text-xs font-extrabold text-white hover:bg-[#e15403]"
+            className="rounded-full bg-[#fb6107] px-5 py-2 text-xs font-extrabold text-snow hover:bg-[#e15403]"
           >
             Questions? Contact Support
           </Link>
@@ -108,10 +108,10 @@ const FAQ_ITEMS = [
 export const FaqsPage: React.FC = () => {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
   return (
-    <div className="min-h-screen bg-[#F9F8F6] py-12 text-black">
+    <div className="min-h-screen bg-cream py-12 text-black">
       <div className="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
         <div className="text-center">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3de2c] px-3.5 py-1 text-xs font-extrabold text-black">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#f3de2c] px-3.5 py-1 text-xs font-extrabold text-ink">
             <HelpCircle className="h-3.5 w-3.5" />
             FAQs
           </span>
@@ -133,6 +133,8 @@ export const FaqsPage: React.FC = () => {
               >
                 <button
                   type="button"
+                  aria-expanded={isOpen}
+                  aria-controls={`faq-answer-${idx}`}
                   onClick={() => setOpenIdx(isOpen ? null : idx)}
                   className="flex w-full items-center justify-between gap-4 p-5 text-left"
                 >
@@ -143,11 +145,18 @@ export const FaqsPage: React.FC = () => {
                     }`}
                   />
                 </button>
-                {isOpen && (
-                  <div className="border-t border-black/8 px-5 pb-5 pt-3 text-sm leading-relaxed text-black/75">
-                    {item.a}
+                <div
+                  id={`faq-answer-${idx}`}
+                  data-state={isOpen ? 'open' : 'closed'}
+                  inert={!isOpen}
+                  className="motion-collapse"
+                >
+                  <div>
+                    <div className="border-t border-black/8 px-5 pb-5 pt-3 text-sm leading-relaxed text-black/75">
+                      {item.a}
+                    </div>
                   </div>
-                )}
+                </div>
               </div>
             );
           })}
@@ -169,11 +178,11 @@ export const ContactPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#F9F8F6] py-12 text-black">
+    <div className="min-h-screen bg-cream py-12 text-black">
       <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           <div className="lg:col-span-5 space-y-5">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7cb518]/15 px-3 py-1 text-xs font-extrabold text-[#5c8001]">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[#7cb518]/15 px-3 py-1 text-xs font-extrabold text-olive">
               <Sparkles className="h-3.5 w-3.5" />
               Get in Touch
             </span>
@@ -188,7 +197,7 @@ export const ContactPage: React.FC = () => {
                 <span className="font-bold">support@pingvite.in</span>
               </div>
               <div className="flex items-start gap-3 text-sm">
-                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#5c8001]" />
+                <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-olive" />
                 <span>Indiranagar, Bengaluru · Al Quoz, Dubai</span>
               </div>
             </div>
@@ -210,7 +219,7 @@ export const ContactPage: React.FC = () => {
                       setSent(false);
                       setMessage('');
                     }}
-                    className="mt-6 rounded-full bg-[#fb6107] px-5 py-2.5 text-xs font-extrabold text-white"
+                    className="mt-6 rounded-full bg-[#fb6107] px-5 py-2.5 text-xs font-extrabold text-snow"
                   >
                     Send Another Note
                   </button>
@@ -250,7 +259,7 @@ export const ContactPage: React.FC = () => {
                   </div>
                   <button
                     type="submit"
-                    className="rounded-full bg-[#fb6107] px-6 py-3 text-sm font-extrabold text-white hover:bg-[#e15403]"
+                    className="rounded-full bg-[#fb6107] px-6 py-3 text-sm font-extrabold text-snow hover:bg-[#e15403]"
                   >
                     Send Message
                   </button>
