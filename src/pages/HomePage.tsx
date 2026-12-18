@@ -32,6 +32,7 @@ import { dateFilterToParam, matchesDateFilter, parseDateFilter } from '../lib/da
 import { getAvailability, getLowestPrice } from '../lib/format';
 import type { EventDTO } from '../types/pingvite';
 import { Select } from '../components/Select';
+import { trackFeature } from '../lib/track';
 
 type SortOption = 'date-asc' | 'price-asc' | 'price-desc';
 const parseSort = (value: string | null): SortOption =>
@@ -93,6 +94,7 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
 
   /** Switches between the list and the map. Back returns to the other one. */
   const setView = (map: boolean) => {
+    if (map) trackFeature('map_view');
     const params = new URLSearchParams(window.location.search);
     if (map) params.set('view', 'map');
     else params.delete('view');

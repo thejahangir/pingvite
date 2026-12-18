@@ -2,6 +2,7 @@ import React from 'react';
 import { Heart } from 'lucide-react';
 import type { EventDTO } from '../types/pingvite';
 import { savedEvents } from '../lib/localList';
+import { trackFeature } from '../lib/track';
 
 /** Saves an event for later. Sits beside a card's link, never inside it. */
 export const SaveButton: React.FC<{ event: EventDTO; className?: string; withLabel?: boolean }> = ({
@@ -16,7 +17,10 @@ export const SaveButton: React.FC<{ event: EventDTO; className?: string; withLab
       aria-pressed={saved}
       aria-label={withLabel ? undefined : `Save ${event.title}`}
       title={saved ? 'Saved. Tap to remove' : 'Save for later'}
-      onClick={() => savedEvents.toggle(event.slug)}
+      onClick={() => {
+        if (!saved) trackFeature('save_event', event.slug);
+        savedEvents.toggle(event.slug);
+      }}
       className={`inline-flex min-h-9 min-w-9 items-center justify-center gap-1.5 rounded-full border text-xs font-extrabold transition-colors ${
         withLabel ? 'px-3.5' : ''
       } ${

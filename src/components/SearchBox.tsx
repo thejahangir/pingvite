@@ -7,6 +7,7 @@ import { FROM_LIST } from '../lib/navigation';
 import { getWhenLabel } from '../lib/when';
 import { CategoryIcon } from './CategoryIcon';
 import { usePresence } from '../lib/motion';
+import { trackFeature } from '../lib/track';
 
 const RECENT_KEY = 'pingvite_searches_v1';
 
@@ -159,6 +160,7 @@ export const SearchBox: React.FC<SearchBoxProps> = ({
   };
 
   const choose = (option: Option) => {
+    trackFeature('search', option.kind);
     switch (option.kind) {
       case 'event':
         rememberSearch(searchQuery);

@@ -30,6 +30,7 @@ import { CITY_GROUPS } from '../data/cities';
 import { recentEvents, savedEvents } from '../lib/localList';
 import { usePresence } from '../lib/motion';
 import { isValidPhone, PHONE_CODES, profileChecklist } from '../lib/account';
+import { trackFeature } from '../lib/track';
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const labelClass = 'mb-1.5 block text-xs font-extrabold uppercase tracking-wider text-black/60';
@@ -215,6 +216,7 @@ export const ProfilePage: React.FC = () => {
     if (draft.homeCity && draft.homeCity !== user.homeCity) setSelectedCity(draft.homeCity);
     setDraft((d) => ({ ...d, phone }));
     setSavedAt(Date.now());
+    trackFeature('profile_update');
   };
 
   const preview: UserProfile = { ...user, ...draft, homeCity: draft.homeCity || null };

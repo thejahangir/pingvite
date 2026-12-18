@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react';
+import { trackFeature } from './track';
 
 export type ThemeChoice = 'system' | 'light' | 'dark';
 export type Theme = 'light' | 'dark';
@@ -73,6 +74,7 @@ function subscribe(listener: () => void) {
 const snapshot = () => `${readChoice()}:${resolve(readChoice())}`;
 
 export function setThemeChoice(choice: ThemeChoice) {
+  trackFeature('theme_change', choice);
   try {
     localStorage.setItem(STORAGE_KEY, choice);
   } catch {

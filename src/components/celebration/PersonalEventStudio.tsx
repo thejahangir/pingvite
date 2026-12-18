@@ -48,6 +48,7 @@ import { usePingvite } from '../../context/PingviteContext';
 import { useCoverUpload } from '../CoverPicker';
 import { Select } from '../Select';
 import { CelebrationCard, type CardField } from './CelebrationCard';
+import { trackFeature } from '../../lib/track';
 
 export const OCCASION_ICONS: Record<OccasionId, LucideIcon> = {
   birthday: Cake,
@@ -412,6 +413,7 @@ export const PersonalEventStudio: React.FC<StudioProps> = ({ editing }) => {
         photoUrl: input.design.photoUrl,
       });
       setCreated({ slug, token: result.manageToken });
+      trackFeature('celebration_create', input.occasion);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     } catch (err) {
       setSaveError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');

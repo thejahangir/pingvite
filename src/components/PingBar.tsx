@@ -8,6 +8,7 @@ import { createPing, readName, rememberName } from '../lib/pings';
 import { MAX_PING_EVENTS, type EventDTO } from '../types/pingvite';
 import { PingLink } from './PingLink';
 import { closeDialogThen } from '../lib/motion';
+import { trackFeature } from '../lib/track';
 
 const ShareDialog: React.FC<{ events: EventDTO[]; onClose: () => void }> = ({
   events,
@@ -39,6 +40,7 @@ const ShareDialog: React.FC<{ events: EventDTO[]; onClose: () => void }> = ({
     setIsSaving(true);
     try {
       setSlug(await createPing({ hostName: name, eventSlugs: events.map((ev) => ev.slug) }));
+      trackFeature('ping_share');
       rememberName(name.trim());
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Something went wrong. Please try again.');

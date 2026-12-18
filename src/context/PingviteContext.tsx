@@ -17,6 +17,7 @@ import type {
   InvitationDTO,
   UserRole,
 } from '../types/pingvite';
+import { trackFeature } from '../lib/track';
 
 /** Which reminders and updates the person wants. */
 export interface NotifyPrefs {
@@ -191,7 +192,7 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     async function hydrateFromApi() {
       try {
         const [healthRes, eventsRes] = await Promise.all([
-          fetch('/api/health').catch(() => null),
+          fetch('/api/site/health').catch(() => null),
           fetch('/api/events').catch(() => null),
         ]);
 
@@ -228,6 +229,7 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   }, []);
 
   const setSelectedCity = (city: string) => {
+    if (city !== selectedCity) trackFeature('city_change', city);
     setSelectedCityState(city);
     try {
       localStorage.setItem(STORAGE_CITY_KEY, JSON.stringify(city));
@@ -262,6 +264,7 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     } catch {
       // The booking is already saved on the server.
     }
+    trackFeature('booking_complete', booking.event.slug);
     return booking;
   };
 
@@ -283,6 +286,7 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           setEvents(next);
           const custom = safeReadLocal<EventDTO[]>(STORAGE_EVENTS_KEY, []);
           localStorage.setItem(STORAGE_EVENTS_KEY, JSON.stringify([data.event, ...custom]));
+          trackFeature('event_create', data.event.slug);
           return data.event;
         }
       }
@@ -343,6 +347,7 @@ export const PingviteProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     setEvents(next);
     const custom = safeReadLocal<EventDTO[]>(STORAGE_EVENTS_KEY, []);
     localStorage.setItem(STORAGE_EVENTS_KEY, JSON.stringify([newEvent, ...custom]));
+    trackFeature('event_create', newEvent.slug);
     return newEvent;
   };
 

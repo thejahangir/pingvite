@@ -41,6 +41,7 @@ import {
   whatsappUrl,
 } from '../lib/celebrations';
 import { occasionById } from '../data/occasions';
+import { trackFeature } from '../lib/track';
 
 const ANSWERS: Array<{ id: RsvpResponse; label: string; done: string; Icon: typeof Check }> = [
   { id: 'yes', label: 'Going', done: "You're going", Icon: PartyPopper },
@@ -356,6 +357,7 @@ const ReplyBox: React.FC<{
         note: note.trim(),
       });
       rememberGuestName(name.trim());
+      trackFeature('celebration_rsvp', response);
       onChange(next);
       setEditing(false);
     } catch (err) {

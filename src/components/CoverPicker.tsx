@@ -12,6 +12,7 @@ import {
 import { CoverError, prepareCover, uploadCover, type PreparedCover } from '../lib/coverUpload';
 import type { CoverPhoto } from '../data/coverPhotos';
 import type { CategoryDTO } from '../types/pingvite';
+import { trackFeature } from '../lib/track';
 
 type Status = 'idle' | 'preparing' | 'uploading' | 'error';
 
@@ -51,6 +52,7 @@ export function useCoverUpload(onUploaded: (url: string) => void) {
       pending.current = null;
       setUploadedUrl(url);
       setStatus('idle');
+      trackFeature('cover_upload');
       onUploadedRef.current(url);
     } catch (err) {
       if (id !== attempt.current) return;

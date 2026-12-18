@@ -43,6 +43,10 @@ export function vercelApi(): Plugin {
         'DIRECT_URL',
         'SUPABASE_URL',
         'SUPABASE_SERVICE_ROLE_KEY',
+        'ADMIN_PASSWORD',
+        'VERCEL_TOKEN',
+        'VERCEL_PROJECT_ID',
+        'VERCEL_TEAM_ID',
       ]) {
         if (env[key]) process.env[key] ??= env[key];
       }

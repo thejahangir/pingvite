@@ -16,6 +16,7 @@ import {
 import { usePingvite } from '../context/PingviteContext';
 import { Underlined } from '../components/BrushStroke';
 import { buildGoogleCalendarUrl, formatEventDate, formatMoney } from '../lib/format';
+import { trackFeature } from '../lib/track';
 
 export const MyTicketsPage: React.FC = () => {
   const { bookings } = usePingvite();
@@ -50,11 +51,13 @@ export const MyTicketsPage: React.FC = () => {
   }, []);
   const printOnly = (bookingId: string, ticketId?: string) => {
     // Hide the others before the print dialog takes its snapshot.
+    trackFeature('ticket_print', ticketId ? 'one pass' : 'booking');
     flushSync(() => setPrinting({ bookingId, ticketId }));
     window.print();
   };
 
   const downloadIcs = (bookingId: string) => {
+    trackFeature('calendar_add', 'ics');
     const booking = bookings.find((b) => b.id === bookingId);
     if (!booking) return;
     const fmt = (iso: string) =>
@@ -191,6 +194,7 @@ export const MyTicketsPage: React.FC = () => {
                     <div className="no-print flex flex-wrap items-center gap-2">
                       <a
                         href={buildGoogleCalendarUrl(booking.event)}
+                        onClick={() => trackFeature('calendar_add', 'google')}
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center gap-1.5 rounded-full border border-black/12 bg-white px-3.5 py-1.5 text-xs font-bold text-black hover:border-[#fb6107] hover:text-[#fb6107]"

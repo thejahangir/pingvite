@@ -243,3 +243,56 @@ model CelebrationRsvp {
   @@unique([celebrationId, guestKey])
   @@map("celebration_rsvps")
 }
+
+/// One anonymous thing a visitor did: a page view, time on a page, a feature
+/// used, an error or a speed reading. Feeds the admin pages.
+model AnalyticsEvent {
+  id        BigInt   @id @default(autoincrement())
+  /// pageview, page_time, feature, error, api_error or vital
+  type      String
+  /// The feature, error message or speed metric; empty for page views.
+  name      String   @default("")
+  path      String   @default("")
+  /// Random ids kept in the browser; never tied to a person.
+  visitorId String   @map("visitor_id")
+  sessionId String   @map("session_id")
+  /// Milliseconds on the page, or the speed reading.
+  value     Float?
+  /// Extra detail, such as the event or announcement it was about.
+  label     String   @default("")
+  country   String   @default("")
+  device    String   @default("")
+  browser   String   @default("")
+  referrer  String   @default("")
+  /// True on the first page view of a browser never seen before.
+  isNew     Boolean  @default(false) @map("is_new")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([createdAt])
+  @@index([type, createdAt])
+  @@map("analytics_events")
+}
+
+/// A message from the team: text shows as a banner, an image as a pop-up.
+model Announcement {
+  id        String    @id @default(cuid())
+  /// text or image
+  kind      String
+  title     String    @default("")
+  message   String    @default("")
+  imageUrl  String?   @map("image_url")
+  imageAlt  String    @default("") @map("image_alt")
+  linkUrl   String?   @map("link_url")
+  linkLabel String    @default("") @map("link_label")
+  /// info, promo or warning; colours the banner.
+  tone      String    @default("info")
+  /// draft, live or ended
+  status    String    @default("draft")
+  startsAt  DateTime? @map("starts_at")
+  endsAt    DateTime? @map("ends_at")
+  createdAt DateTime  @default(now()) @map("created_at")
+  updatedAt DateTime  @updatedAt @map("updated_at")
+
+  @@index([status])
+  @@map("announcements")
+}

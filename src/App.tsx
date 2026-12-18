@@ -1,5 +1,5 @@
-import React, { lazy, Suspense } from 'react';
-import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import React, { lazy, Suspense, useEffect } from 'react';
+import { BrowserRouter, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import { Analytics, type BeforeSendEvent } from '@vercel/analytics/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { PingviteProvider } from './context/PingviteContext';
@@ -9,6 +9,8 @@ import { Navbar } from './components/Navbar';
 import { ScrollManager } from './components/ScrollManager';
 import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
+import { Announcements } from './components/Announcements';
+import { startTracking, trackPageview } from './lib/track';
 
 /** Loads a page's code only when someone opens it, so the home page arrives sooner. */
 function lazyPage<K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) {
@@ -29,6 +31,7 @@ const InvitationBuilderPage = lazyPage(
   () => import('./pages/InvitationBuilderPage'),
   'InvitationBuilderPage'
 );
+const AdminApp = lazyPage(() => import('./admin/AdminApp'), 'AdminApp');
 const loadStatic = () => import('./pages/StaticPages');
 const AboutPage = lazyPage(loadStatic, 'AboutPage');
 const FaqsPage = lazyPage(loadStatic, 'FaqsPage');
@@ -58,7 +61,9 @@ const PageLoading: React.FC = () => (
 const queryClient = new QueryClient();
 
 /** Keeps personal invitation and shortlist links out of the visitor statistics. */
-const hidePrivateLinks = (event: BeforeSendEvent): BeforeSendEvent => {
+const hidePrivateLinks = (event: BeforeSendEvent): BeforeSendEvent | null => {
+  // The team's own admin visits are not site traffic.
+  if (new URL(event.url).pathname.startsWith('/admin')) return null;
   const url = new URL(event.url);
   url.searchParams.delete('invite');
   url.pathname = url.pathname.replace(/^\/(ping|invite|celebrate)\/.+/, '/$1');
@@ -67,6 +72,30 @@ const hidePrivateLinks = (event: BeforeSendEvent): BeforeSendEvent => {
   return { ...event, url: url.toString() };
 };
 
+/** Records page views as the visitor moves around the public site. */
+const RouteTracker: React.FC = () => {
+  const { pathname } = useLocation();
+  useEffect(() => startTracking(), []);
+  useEffect(() => trackPageview(pathname), [pathname]);
+  return null;
+};
+
+/** The public site: header, footer, announcements and the shortlist bar. */
+const PublicLayout: React.FC = () => (
+  <div className="flex min-h-screen flex-col bg-white text-black">
+    <RouteTracker />
+    <Navbar />
+    <Announcements />
+    <main className="flex-1">
+      <Suspense fallback={<PageLoading />}>
+        <Outlet />
+      </Suspense>
+    </main>
+    <Footer />
+    <PingBar />
+  </div>
+);
+
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -74,44 +103,40 @@ export function App() {
         <PingProvider>
           <BrowserRouter>
             <ScrollManager />
-            <div className="flex min-h-screen flex-col bg-white text-black">
-              <Navbar />
-              <main className="flex-1">
-                <Suspense fallback={<PageLoading />}>
-                  <Routes>
-                    <Route path="/" element={<HomePage />} />
-                    <Route path="/explore" element={<HomePage exploreMode />} />
-                    <Route path="/events/:slug" element={<EventDetailPage />} />
-                    <Route path="/ping/:slug" element={<PingPage />} />
-                    <Route path="/invite/:slug" element={<InvitePage />} />
-                    <Route path="/celebrate/:slug" element={<CelebrationPage />} />
-                    <Route path="/my-tickets" element={<MyTicketsPage />} />
-                    <Route path="/host" element={<HostEventPage />} />
-                    <Route path="/invitations" element={<InvitationBuilderPage />} />
-                    <Route path="/saved" element={<SavedPage />} />
-                    <Route path="/dashboard" element={<DashboardPage />} />
-                    <Route path="/profile" element={<ProfilePage />} />
+            <Suspense fallback={<PageLoading />}>
+              <Routes>
+                <Route path="/admin/*" element={<AdminApp />} />
+                <Route element={<PublicLayout />}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/explore" element={<HomePage exploreMode />} />
+                  <Route path="/events/:slug" element={<EventDetailPage />} />
+                  <Route path="/ping/:slug" element={<PingPage />} />
+                  <Route path="/invite/:slug" element={<InvitePage />} />
+                  <Route path="/celebrate/:slug" element={<CelebrationPage />} />
+                  <Route path="/my-tickets" element={<MyTicketsPage />} />
+                  <Route path="/host" element={<HostEventPage />} />
+                  <Route path="/invitations" element={<InvitationBuilderPage />} />
+                  <Route path="/saved" element={<SavedPage />} />
+                  <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/profile" element={<ProfilePage />} />
 
-                    {/* Company & Support */}
-                    <Route path="/about" element={<AboutPage />} />
-                    <Route path="/faqs" element={<FaqsPage />} />
-                    <Route path="/contact" element={<ContactPage />} />
-                    <Route path="/help" element={<HelpPage />} />
+                  {/* Company & Support */}
+                  <Route path="/about" element={<AboutPage />} />
+                  <Route path="/faqs" element={<FaqsPage />} />
+                  <Route path="/contact" element={<ContactPage />} />
+                  <Route path="/help" element={<HelpPage />} />
 
-                    {/* Legal & Policies */}
-                    <Route path="/privacy" element={<PrivacyPolicyPage />} />
-                    <Route path="/cancellation" element={<CancellationPolicyPage />} />
-                    <Route path="/refund" element={<RefundPolicyPage />} />
-                    <Route path="/terms" element={<TermsPage />} />
+                  {/* Legal & Policies */}
+                  <Route path="/privacy" element={<PrivacyPolicyPage />} />
+                  <Route path="/cancellation" element={<CancellationPolicyPage />} />
+                  <Route path="/refund" element={<RefundPolicyPage />} />
+                  <Route path="/terms" element={<TermsPage />} />
 
-                    {/* Fallback */}
-                    <Route path="*" element={<HomePage />} />
-                  </Routes>
-                </Suspense>
-              </main>
-              <Footer />
-              <PingBar />
-            </div>
+                  {/* Fallback */}
+                  <Route path="*" element={<HomePage />} />
+                </Route>
+              </Routes>
+            </Suspense>
           </BrowserRouter>
         </PingProvider>
       </PingviteProvider>

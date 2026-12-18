@@ -30,6 +30,10 @@ import { useTheme } from '../lib/theme';
 import { recentEvents } from '../lib/localList';
 import { SaveButton } from '../components/SaveButton';
 import { usePresence } from '../lib/motion';
+import { trackFeature } from '../lib/track';
+
+/** Events where this visit already counted a booking start. */
+const bookingStarted = new Set<string>();
 
 export const EventDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -128,6 +132,10 @@ export const EventDetailPage: React.FC = () => {
 
   const adjustQty = (tier: TicketTierDTO, delta: number) => {
     const next = Math.max(0, Math.min(10, getRemaining(tier), getQuantity(tier) + delta));
+    if (delta > 0 && !bookingStarted.has(event.slug)) {
+      bookingStarted.add(event.slug);
+      trackFeature('booking_start', event.slug);
+    }
     setQuantities((prev) => ({ ...prev, [tier.id]: next }));
   };
 
@@ -137,6 +145,7 @@ export const EventDetailPage: React.FC = () => {
   };
 
   const handleShare = () => {
+    trackFeature('share_link', event.slug);
     navigator.clipboard?.writeText(window.location.href).catch(() => {});
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2000);
