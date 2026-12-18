@@ -12,6 +12,7 @@ import { HomePage } from './pages/HomePage';
 import { Announcements } from './components/Announcements';
 import { RequireAuth } from './components/RequireAuth';
 import { RouteSkeleton } from './components/Skeleton';
+import { AppTabBar, showsTabBar, TabBarSpacer } from './components/AppTabBar';
 import { AdminBootSkeleton } from './admin/Skeletons';
 import { startTracking, trackPageview } from './lib/track';
 
@@ -35,6 +36,7 @@ const InvitationBuilderPage = lazyPage(
   'InvitationBuilderPage'
 );
 const LoginPage = lazyPage(() => import('./pages/LoginPage'), 'LoginPage');
+const MePage = lazyPage(() => import('./pages/MePage'), 'MePage');
 const AdminApp = lazyPage(() => import('./admin/AdminApp'), 'AdminApp');
 const loadStatic = () => import('./pages/StaticPages');
 const AboutPage = lazyPage(loadStatic, 'AboutPage');
@@ -82,21 +84,26 @@ const RouteTracker: React.FC = () => {
   return null;
 };
 
-/** The public site: header, footer, announcements and the shortlist bar. */
-const PublicLayout: React.FC = () => (
-  <div className="flex min-h-screen flex-col bg-white text-black">
-    <RouteTracker />
-    <Navbar />
-    <Announcements />
-    <main className="flex-1">
-      <Suspense fallback={<PageLoading />}>
-        <Outlet />
-      </Suspense>
-    </main>
-    <Footer />
-    <PingBar />
-  </div>
-);
+/** The public site: header, footer, announcements and the shortlist bar. Phones and tablets get a tab bar instead of the footer. */
+const PublicLayout: React.FC = () => {
+  const { pathname } = useLocation();
+  return (
+    <div className="flex min-h-screen flex-col bg-white text-black">
+      <RouteTracker />
+      <Navbar />
+      <Announcements />
+      <main className="flex-1">
+        <Suspense fallback={<PageLoading />}>
+          <Outlet />
+        </Suspense>
+      </main>
+      <Footer />
+      <PingBar />
+      {showsTabBar(pathname) && <TabBarSpacer />}
+      <AppTabBar />
+    </div>
+  );
+};
 
 export function App() {
   return (
@@ -127,6 +134,7 @@ export function App() {
 
                   <Route path="/invitations" element={<InvitationBuilderPage />} />
                   <Route path="/saved" element={<SavedPage />} />
+                  <Route path="/me" element={<MePage />} />
 
                   {/* Need an account */}
                   <Route element={<RequireAuth />}>

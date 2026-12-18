@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="theme-color" content="#ffffff" />
@@ -55,13 +55,23 @@
       .boot-search{height:56px;margin-top:28px}
       @media (min-width:640px){.boot-bar{padding:0 24px}.boot-in{padding:64px 24px}.boot-h{height:56px;margin-top:16px}.boot-card{padding:24px}}
       @media (min-width:1024px){.boot-bar{padding:0 32px}.boot-in{padding:64px 32px;min-height:600px;box-sizing:border-box;grid-template-columns:7fr 5fr;align-items:center}.boot-h{height:64px}.boot-card{max-width:400px;margin-left:auto}.boot-search{display:none}}
+      .boot-app,.boot-tabs{display:none}
+      @media (max-width:1023px){
+        .boot-hero{display:none}
+        .boot-app{display:block;padding:20px 16px 24px}
+        .boot-cards{display:flex;gap:12px;overflow:hidden;margin-top:12px}
+        .boot-card2{flex:0 0 78%;max-width:300px;aspect-ratio:4/5;border-radius:26px}
+        .boot-tabs{display:grid;grid-template-columns:repeat(5,1fr);align-items:center;justify-items:center;position:fixed;left:0;right:0;bottom:0;height:64px;padding-bottom:env(safe-area-inset-bottom);border-top:1px solid rgb(var(--c-black,0 0 0)/.1);background:rgb(var(--c-white,255 255 255))}
+        .boot-bar .boot-acct{display:none}
+      }
+      @media (min-width:1024px){.boot-bar .boot-icons{display:none}}
       @media (prefers-reduced-motion:reduce){.boot-sk::after,.boot-skl::after{animation:none;opacity:0}}
     </style>
   </head>
   <body class="bg-white text-black antialiased selection:bg-[#f3de2c] selection:text-black">
     <div id="root">
       <!-- Shown until the app starts, so slow connections see the page shape at once. -->
-      <div class="boot-bar" aria-hidden="true"><div class="boot-skl" style="width:130px;height:36px;border-radius:12px"></div><div class="boot-skl" style="width:40px;height:40px;"></div></div>
+      <div class="boot-bar" aria-hidden="true"><div class="boot-skl" style="width:130px;height:36px;border-radius:12px"></div><div class="boot-skl boot-acct" style="width:40px;height:40px;"></div><div class="boot-icons" style="display:flex;gap:8px"><div class="boot-skl" style="width:40px;height:40px;"></div><div class="boot-skl" style="width:40px;height:40px;"></div></div></div>
       <div class="boot-hero" role="status" aria-label="Loading Pingvite…">
         <div class="boot-in" aria-hidden="true">
           <div>
@@ -89,6 +99,17 @@
           </div>
         </div>
       </div>
+      <!-- Phones and tablets: the app-style home screen and tab bar -->
+      <div class="boot-app" aria-hidden="true">
+        <div class="boot-skl" style="width:140px;height:16px;"></div>
+        <div class="boot-skl" style="width:250px;height:32px;margin-top:10px;border-radius:12px"></div>
+        <div class="boot-skl" style="width:100%;height:50px;margin-top:16px;border-radius:16px"></div>
+        <div class="boot-skl" style="width:128px;height:20px;margin-top:28px"></div>
+        <div class="boot-cards"><div class="boot-skl boot-card2"></div><div class="boot-skl boot-card2"></div></div>
+      </div>
+      <div class="boot-tabs" aria-hidden="true">
+        <div class="boot-skl" style="width:26px;height:26px;border-radius:9px"></div><div class="boot-skl" style="width:26px;height:26px;border-radius:9px"></div><div style="width:52px;height:52px;border-radius:999px;background:rgba(251,97,7,.35);margin-top:-24px"></div><div class="boot-skl" style="width:26px;height:26px;border-radius:9px"></div><div class="boot-skl" style="width:26px;height:26px;"></div>
+      </div>
     </div>
     <script>
       // The hero skeleton is for the home page; admin and sign-in have no site header.
@@ -98,7 +119,11 @@
           var el = document.querySelector(sel);
           if (el) el.remove();
         };
-        if (p !== '/') drop('.boot-hero');
+        if (p !== '/') {
+          drop('.boot-hero');
+          drop('.boot-app');
+        }
+        if (/^\/(admin|login|events\/|host|invite\/|celebrate\/|ping\/|profile|invitations)/.test(p)) drop('.boot-tabs');
         if (p.indexOf('/admin') === 0 || p === '/login') drop('.boot-bar');
       })();
     </script>

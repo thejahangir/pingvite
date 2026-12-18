@@ -171,7 +171,7 @@ export const PingBar: React.FC = () => {
       <div className="h-20 bg-cream" aria-hidden="true" />
       <div
         data-state="open"
-        className="motion-sheet no-print pointer-events-none fixed inset-x-0 bottom-0 z-40 px-4 pb-4"
+        className="motion-sheet no-print pointer-events-none fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 px-4 pb-3 lg:bottom-0 lg:pb-4"
       >
         <div className="pointer-events-auto mx-auto flex max-w-xl items-center gap-2 rounded-full bg-black py-2 pl-3 pr-2 text-white shadow-2xl sm:gap-3">
           <div className="hidden shrink-0 -space-x-3 sm:flex">

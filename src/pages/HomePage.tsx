@@ -18,6 +18,8 @@ import { Underlined } from '../components/BrushStroke';
 import { FeaturedEvents } from '../components/FeaturedEvents';
 import { CityMap, type MapWindow } from '../components/CityMap';
 import { HeroBanner } from '../components/HeroBanner';
+import { MobileHero } from '../components/MobileHero';
+import { useIsDesktop } from '../lib/useMediaQuery';
 import { CreatePlansBanner } from '../components/CreatePlansBanner';
 import { CategoryRail } from '../components/CategoryTiles';
 import { EventGridSkeleton } from '../components/Skeleton';
@@ -67,7 +69,9 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
     searchQuery,
     setSearchQuery,
     isLoadingEvents,
+    user,
   } = usePingvite();
+  const isDesktop = useIsDesktop();
   const [searchParams, setSearchParams] = useSearchParams();
 
   // Filters live in the URL, so they survive Back, a reload and a shared link.
@@ -147,7 +151,8 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
     const featured = pool
       .slice()
       .sort((a, b) => Number(b.isFeatured) - Number(a.isFeatured) || byStartTime(a, b));
-    const picks = [...new Set([...today, ...weekend, ...featured])].slice(0, 3);
+    const ordered = [...new Set([...today, ...weekend, ...featured])];
+    const picks = ordered.slice(0, 3);
     const place = selectedCity === 'All Cities' ? '' : ` in ${selectedCity}`;
     const moment =
       today.length > 0
@@ -159,7 +164,8 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
         : weekend.length > 0
           ? { label: `This weekend${place}`, count: weekend.length, date: 'weekend' }
           : null;
-    return { events: picks, moment };
+    // Phones swipe through a few more.
+    return { events: picks, more: ordered.slice(0, 8), moment };
   }, [events, cityFiltered, selectedCity]);
   const heroEvents = heroPlan.events;
 
@@ -280,26 +286,38 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
       {/* 1. Editorial Hero Section (Hidden when in compact /explore mode or slimmed down) */}
       {!exploreMode ? (
         <>
-          <HeroBanner
-            events={heroEvents}
-            moment={
-              heroPlan.moment
-                ? {
-                    label: heroPlan.moment.label,
-                    count: heroPlan.moment.count,
-                    onShow: () => {
-                      setFilter('date', heroPlan.moment!.date);
-                      requestAnimationFrame(() =>
-                        document.getElementById('upcoming-events')?.scrollIntoView()
-                      );
-                    },
-                  }
-                : undefined
-            }
-            eventCount={cityFiltered.length}
-            cityCount={liveCityCount}
-            loading={isLoadingEvents}
-          />
+          {(() => {
+            const moment = heroPlan.moment
+              ? {
+                  label: heroPlan.moment.label,
+                  count: heroPlan.moment.count,
+                  onShow: () => {
+                    setFilter('date', heroPlan.moment!.date);
+                    requestAnimationFrame(() =>
+                      document.getElementById('upcoming-events')?.scrollIntoView()
+                    );
+                  },
+                }
+              : undefined;
+            // One or the other, so phones never download the desktop banner's big photos.
+            return isDesktop ? (
+              <HeroBanner
+                events={heroEvents}
+                moment={moment}
+                eventCount={cityFiltered.length}
+                cityCount={liveCityCount}
+                loading={isLoadingEvents}
+              />
+            ) : (
+              <MobileHero
+                events={heroPlan.more}
+                city={selectedCity}
+                firstName={user?.name.split(' ')[0]}
+                moment={moment}
+                loading={isLoadingEvents}
+              />
+            );
+          })()}
 
           <RecentlyViewed events={events} />
 

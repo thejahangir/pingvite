@@ -1,6 +1,6 @@
-import React, { useCallback, useState } from 'react';
+import React, { useCallback, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { ChevronDown, LogIn, MapPin, Menu, X } from 'lucide-react';
+import { ChevronDown, LogIn, MapPin, Menu, Search, X } from 'lucide-react';
 import { CityMenu } from './CityMenu';
 import { SearchBox } from './SearchBox';
 import { UserMenu } from './UserMenu';
@@ -42,6 +42,12 @@ export const Navbar: React.FC = () => {
 
   const location = useLocation();
   const navigate = useNavigate();
+  const searchRef = useRef<HTMLDialogElement>(null);
+  const closeSearch = () => searchRef.current?.close();
+  const iconButton = (on: boolean) =>
+    `relative inline-flex h-10 w-10 items-center justify-center rounded-full border text-black transition active:scale-95 lg:hidden ${
+      on ? 'border-[#fb6107] bg-white text-[#e15403]' : 'border-black/10 bg-cream'
+    }`;
 
   const handleCitySelect = (cityName: string) => {
     setSelectedCity(cityName);
@@ -79,7 +85,7 @@ export const Navbar: React.FC = () => {
               aria-label={`Change city, currently ${selectedCity}`}
               aria-haspopup="dialog"
               aria-expanded={cityOpen}
-              className={`flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold text-black transition hover:border-[#fb6107]/50 hover:bg-white sm:px-3.5 ${
+              className={`hidden min-w-0 items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold lg:flex text-black transition hover:border-[#fb6107]/50 hover:bg-white sm:px-3.5 ${
                 cityOpen ? 'border-[#fb6107] bg-white' : 'border-black/10 bg-cream'
               }`}
             >
@@ -114,14 +120,43 @@ export const Navbar: React.FC = () => {
               </NavLink>
             </nav>
 
-            <AccountControl />
+            {/* Phones and tablets: icon buttons, like an app bar. The tab bar has the rest. */}
+            <button
+              type="button"
+              onClick={() => searchRef.current?.showModal()}
+              aria-label="Search events"
+              aria-haspopup="dialog"
+              className={iconButton(false)}
+            >
+              <Search className="h-[19px] w-[19px]" aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setCityOpen((prev) => !prev)}
+              aria-label={`Change city, currently ${selectedCity}`}
+              aria-haspopup="dialog"
+              aria-expanded={cityOpen}
+              className={iconButton(cityOpen)}
+            >
+              <MapPin className="h-[19px] w-[19px]" aria-hidden="true" />
+              {selectedCity !== 'All Cities' && (
+                <span
+                  className="absolute right-2 top-2 h-2 w-2 rounded-full bg-[#fb6107] ring-2 ring-white"
+                  aria-hidden="true"
+                />
+              )}
+            </button>
+
+            <div className="hidden lg:block">
+              <AccountControl />
+            </div>
 
             <button
               type="button"
               onClick={() => setMobileOpen((prev) => !prev)}
               aria-label="Toggle navigation menu"
               aria-expanded={mobileOpen}
-              className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white text-black min-[1180px]:hidden"
+              className="hidden h-10 w-10 items-center justify-center rounded-full border border-black/10 bg-white text-black lg:inline-flex min-[1180px]:hidden"
             >
               {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
             </button>
@@ -176,6 +211,35 @@ export const Navbar: React.FC = () => {
           </div>
         )}
       </header>
+
+      {/* Search, full screen on phones */}
+      <dialog
+        ref={searchRef}
+        aria-label="Search events"
+        onClick={(e) => e.target === e.currentTarget && closeSearch()}
+        onToggle={(e) => {
+          if ((e.currentTarget as HTMLDialogElement).open)
+            (e.currentTarget as HTMLDialogElement).querySelector('input')?.focus();
+        }}
+        className="fixed inset-x-0 top-0 m-0 w-full max-w-none bg-white p-0 text-black backdrop:bg-ink/40 motion-dialog lg:hidden"
+      >
+        <div className="flex items-center gap-2 px-4 py-3">
+          <div className="flex-1">
+            <SearchBox
+              className="rounded-full border border-black/15 bg-cream px-4 py-2.5 focus-within:border-[#fb6107] focus-within:bg-white"
+              inputClassName="text-base placeholder:text-black/45"
+              onDone={closeSearch}
+            />
+          </div>
+          <button
+            type="button"
+            onClick={closeSearch}
+            className="rounded-full px-2 py-2 text-sm font-bold text-black/70"
+          >
+            Cancel
+          </button>
+        </div>
+      </dialog>
 
       {city.mounted && (
         <CityMenu

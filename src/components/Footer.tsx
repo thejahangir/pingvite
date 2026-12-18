@@ -17,7 +17,7 @@ export const Footer: React.FC = () => {
   };
 
   return (
-    <footer className="no-print border-t-4 border-[#7cb518] bg-cream text-black">
+    <footer className="no-print hidden border-t-4 border-[#7cb518] bg-cream text-black lg:block">
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4">
           {/* Brand Column */}

@@ -169,10 +169,30 @@ export const PageSkeleton: React.FC = () => (
   </Loading>
 );
 
+/** The phone home screen's top while events load. Mirrors MobileHero. */
+export const MobileHeroSkeleton: React.FC = () => (
+  <Loading wait={false} label="Loading events…" className="bg-white px-4 pb-6 pt-5 sm:px-6">
+    <Sk className="h-4 w-36 rounded-full" />
+    <Sk className="mt-2.5 h-8 w-64 rounded-xl" />
+    <Sk className="mt-4 h-[50px] rounded-2xl" />
+    <Sk className="mt-7 h-5 w-32 rounded-full" />
+    <div className="mt-3 flex gap-3 overflow-hidden">
+      {[0, 1].map((i) => (
+        <Sk key={i} className="aspect-[4/5] w-[78%] max-w-[300px] shrink-0 rounded-[26px]" />
+      ))}
+    </div>
+  </Loading>
+);
+
 /** The home page before its code arrives: the hero, then the event grid. */
 export const HomeSkeleton: React.FC = () => (
   <>
-    <HeroSkeleton />
+    <div className="hidden lg:block">
+      <HeroSkeleton />
+    </div>
+    <div className="lg:hidden">
+      <MobileHeroSkeleton />
+    </div>
     <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
       <Sk className="mb-6 h-8 w-56 rounded-xl" />
       <EventGridSkeleton />

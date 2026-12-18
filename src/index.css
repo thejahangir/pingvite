@@ -215,6 +215,11 @@ dialog.motion-dialog[open]::backdrop {
   }
 }
 
+/* Phones: no grey flash on tap, like an app. */
+html {
+  -webkit-tap-highlight-color: transparent;
+}
+
 /* ---------- Loading skeletons ----------
    A soft block where content will appear, with a light sweeping across.
    .skeleton on page surfaces; .skeleton-dark on the dark hero. */
