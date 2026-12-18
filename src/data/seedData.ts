@@ -5,7 +5,7 @@ import type {
   InvitationDTO,
   InvitationTemplate,
   OrganizerDTO,
-} from '../types/pingvite';
+} from '../types/pingvite.js';
 import { localTimeToIso } from '../lib/timezones.js';
 import { CITIES } from './cities.js';
 import { MORE_EVENTS, type CompactEvent } from './moreEvents.js';

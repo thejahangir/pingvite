@@ -1,4 +1,4 @@
-import type { CityOption } from '../types/pingvite';
+import type { CityOption } from '../types/pingvite.js';
 
 interface CityGroup {
   label: string;
