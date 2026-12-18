@@ -6,6 +6,7 @@ import { describeEvent } from '../lib/format';
 import { FROM_LIST } from '../lib/navigation';
 import { Underlined } from './BrushStroke';
 import { PingButton } from './PingButton';
+import { StoryBubbles } from './FeaturedStories';
 
 const LeadCard: React.FC<{ event: EventDTO; wide: boolean }> = ({ event, wide }) => {
   const { when, where, price } = describeEvent(event);
@@ -95,10 +96,12 @@ interface FeaturedEventsProps {
   events: EventDTO[];
   /** How many events the "View all" page lists. */
   totalCount: number;
+  /** Every featured event, for the stories on phones. */
+  stories: EventDTO[];
 }
 
 /** Hand-picked events: one lead story with up to three beside it. */
-export const FeaturedEvents: React.FC<FeaturedEventsProps> = ({ events, totalCount }) => {
+export const FeaturedEvents: React.FC<FeaturedEventsProps> = ({ events, totalCount, stories }) => {
   const [lead, ...rest] = events;
   if (!lead) return null;
 
@@ -127,6 +130,7 @@ export const FeaturedEvents: React.FC<FeaturedEventsProps> = ({ events, totalCou
             <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </div>
+        <StoryBubbles events={stories} />
         <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-5">
           <LeadCard event={lead} wide={rest.length === 0} />
           {rest.length > 0 && (

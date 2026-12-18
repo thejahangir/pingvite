@@ -1,19 +1,11 @@
-import React, { useMemo, useRef, useState } from 'react';
-import {
-  Calendar,
-  Check,
-  CheckCircle2,
-  Copy,
-  Download,
-  MapPin,
-  Palette,
-  Share2,
-  Sparkles,
-  Users,
-} from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { Navigate, useSearchParams } from 'react-router-dom';
+import { QRCodeSVG } from 'qrcode.react';
+import { Check, CheckCircle2, Copy, Download, Palette, Share2, Sparkles } from 'lucide-react';
 import { INVITATION_TEMPLATES } from '../data/seedData';
 import { usePingvite } from '../context/PingviteContext';
 import { Underlined } from '../components/BrushStroke';
+import { InvitationCard, describeSeats, getTextOn } from '../components/InvitationCard';
 import type { InvitationTemplate } from '../types/pingvite';
 import { formatEventDate } from '../lib/format';
 
@@ -26,7 +18,13 @@ const PALETTE_SWATCHES = [
 ];
 
 export const InvitationBuilderPage: React.FC = () => {
-  const { events, invitations, saveInvitation, incrementInvitationRsvp } = usePingvite();
+  const { events, invitations, saveInvitation } = usePingvite();
+  // Older share links pointed here with ?invite=.
+  const [searchParams] = useSearchParams();
+  const legacyInvite = searchParams.get('invite');
+  // "Create invite for friends" on an event page opens the studio linked to that event.
+  const eventParam = searchParams.get('event');
+  const linkedFromParam = useRef(false);
 
   const [selectedTemplate, setSelectedTemplate] = useState<InvitationTemplate>(
     INVITATION_TEMPLATES[0]
@@ -44,11 +42,8 @@ export const InvitationBuilderPage: React.FC = () => {
   const [savedShareSlug, setSavedShareSlug] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
-
-  const activeSwatch = useMemo(
-    () => PALETTE_SWATCHES.find((s) => s.hex === accentColor) ?? PALETTE_SWATCHES[0],
-    [accentColor]
-  );
+  const qrRef = useRef<HTMLDivElement>(null);
+  const linkedEvent = linkedEventId ? events.find((e) => e.id === linkedEventId) : undefined;
 
   const handleSelectTemplate = (tpl: InvitationTemplate) => {
     setSelectedTemplate(tpl);
@@ -74,6 +69,14 @@ export const InvitationBuilderPage: React.FC = () => {
     }
   };
 
+  useEffect(() => {
+    if (!eventParam || linkedFromParam.current) return;
+    if (!events.some((e) => e.id === eventParam)) return;
+    linkedFromParam.current = true;
+    handleLinkEvent(eventParam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [eventParam, events]);
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
@@ -94,8 +97,14 @@ export const InvitationBuilderPage: React.FC = () => {
   };
 
   const shareUrl = savedShareSlug
-    ? `${window.location.origin}/invitations?invite=${savedShareSlug}`
+    ? `${window.location.origin}/invite/${savedShareSlug}`
     : window.location.href;
+  // The printed card's QR code opens the invitation, or the event until it is saved.
+  const qrTarget = savedShareSlug
+    ? shareUrl
+    : linkedEvent
+      ? `${window.location.origin}/events/${linkedEvent.slug}`
+      : '';
 
   const handleCopyShareLink = () => {
     navigator.clipboard?.writeText(shareUrl).catch(() => {});
@@ -104,15 +113,33 @@ export const InvitationBuilderPage: React.FC = () => {
   };
 
   const handleDownloadCard = () => {
+    const esc = (text: string) =>
+      text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    // Shortens to whole words so the card never cuts one in half.
+    const clip = (text: string, max: number) =>
+      text.length <= max ? text : text.slice(0, max).replace(/\s+\S*$/, '') + '…';
+    const textOn = getTextOn(accentColor);
+    const qrSvg = qrTarget ? qrRef.current?.querySelector('svg') : null;
+    const qrBlock = qrSvg
+      ? `<rect x="682" y="300" width="170" height="210" rx="20" fill="#F9F8F6"/>
+        <svg x="701" y="316" width="132" height="132" viewBox="${qrSvg.getAttribute('viewBox')}">${qrSvg.innerHTML}</svg>
+        <text x="767" y="482" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="13" font-weight="800" fill="#000000">${savedShareSlug ? (linkedEvent ? 'Scan to book' : 'Scan to RSVP') : 'Scan for tickets'}</text>`
+      : '';
+    const seats = linkedEvent ? describeSeats(linkedEvent) : null;
+    const seatsLine = seats
+      ? `<text x="48" y="430" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="20" font-weight="800" fill="#c24700">${esc(seats.price)}</text>`
+      : '';
     const svgContent = `
       <svg xmlns="http://www.w3.org/2000/svg" width="900" height="560" viewBox="0 0 900 560">
         <rect width="900" height="560" rx="32" fill="#FFFFFF" stroke="${accentColor}" stroke-width="14"/>
         <rect x="48" y="48" width="180" height="36" rx="18" fill="${accentColor}"/>
-        <text x="138" y="72" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="14" font-weight="800" fill="${activeSwatch.textOnBg}">${selectedTemplate.name.toUpperCase()}</text>
-        <text x="48" y="150" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="800" fill="#000000">${customTitle.replace(/[<>&]/g, '')}</text>
-        <text x="48" y="210" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="20" fill="#333333">${customMessage.slice(0, 72).replace(/[<>&]/g, '')}</text>
-        <text x="48" y="340" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="20" font-weight="700" fill="#000000">Date: ${eventDateText.replace(/[<>&]/g, '')}</text>
-        <text x="48" y="382" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="20" font-weight="700" fill="#000000">Venue: ${venueText.replace(/[<>&]/g, '')}</text>
+        <text x="138" y="72" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="14" font-weight="800" fill="${textOn}">${esc(selectedTemplate.name.toUpperCase())}</text>
+        <text x="48" y="150" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="40" font-weight="800" fill="#000000">${esc(clip(customTitle, 34))}</text>
+        <text x="48" y="210" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="20" fill="#333333">${esc(clip(customMessage, 72))}</text>
+        <text x="48" y="340" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="20" font-weight="700" fill="#000000">Date: ${esc(clip(eventDateText, 52))}</text>
+        <text x="48" y="382" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="20" font-weight="700" fill="#000000">Venue: ${esc(clip(venueText, 52))}</text>
+        ${seatsLine}
+        ${qrBlock}
         <text x="48" y="505" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="16" font-weight="800" fill="#5c8001">Powered by Pingvite · pingvite.in</text>
       </svg>
     `.trim();
@@ -124,6 +151,8 @@ export const InvitationBuilderPage: React.FC = () => {
     a.click();
     URL.revokeObjectURL(url);
   };
+
+  if (legacyInvite) return <Navigate to={`/invite/${encodeURIComponent(legacyInvite)}`} replace />;
 
   return (
     <div className="min-h-screen bg-[#F9F8F6] py-10 text-black">
@@ -272,12 +301,7 @@ export const InvitationBuilderPage: React.FC = () => {
                         }`}
                         style={{ backgroundColor: swatch.hex }}
                       >
-                        {active && (
-                          <Check
-                            className="h-4 w-4"
-                            style={{ color: swatch.textOnBg }}
-                          />
-                        )}
+                        {active && <Check className="h-4 w-4" style={{ color: swatch.textOnBg }} />}
                       </button>
                     );
                   })}
@@ -288,7 +312,9 @@ export const InvitationBuilderPage: React.FC = () => {
               <div className="flex items-center justify-between rounded-2xl bg-[#F9F8F6] p-3.5">
                 <div>
                   <div className="text-sm font-extrabold text-black">Include RSVP Button</div>
-                  <div className="text-xs text-black/60">Let guests confirm attendance in 1 tap</div>
+                  <div className="text-xs text-black/60">
+                    Let guests confirm attendance in 1 tap
+                  </div>
                 </div>
                 <button
                   type="button"
@@ -371,117 +397,29 @@ export const InvitationBuilderPage: React.FC = () => {
               </button>
             </div>
 
-            <div
+            <InvitationCard
               ref={cardRef}
-              className="relative overflow-hidden rounded-[28px] border-2 bg-white p-8 sm:p-10 shadow-editorial-hover transition-all"
-              style={{ borderColor: accentColor }}
-            >
-              {/* Decorative Top Accent Bar / Shape based on template */}
-              <div
-                className="absolute inset-x-0 top-0 h-3"
-                style={{ backgroundColor: accentColor }}
-              />
-              <div
-                className="pointer-events-none absolute -right-16 -top-16 h-52 w-52 rounded-full opacity-15"
-                style={{ backgroundColor: accentColor }}
-              />
+              templateName={selectedTemplate.name}
+              italicTitle={selectedTemplate.layout === 'sunlit-arch'}
+              title={customTitle}
+              message={customMessage}
+              dateText={eventDateText}
+              venueText={venueText}
+              accentColor={accentColor}
+              rsvpEnabled={rsvpEnabled}
+              rsvpSent={previewRsvpSent}
+              onRsvp={() => setPreviewRsvpSent(true)}
+              event={linkedEvent}
+            />
+            {linkedEvent && (
+              <p className="-mt-3 text-xs font-semibold text-black/60">
+                Guests can book seats for {linkedEvent.title} straight from this invitation.
+              </p>
+            )}
 
-              <div className="relative z-10">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <span
-                    className="inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider"
-                    style={{
-                      backgroundColor: accentColor,
-                      color: activeSwatch.textOnBg,
-                    }}
-                  >
-                    <Sparkles className="h-3.5 w-3.5" />
-                    {selectedTemplate.name} · You&apos;re Invited
-                  </span>
-                  <span className="text-xs font-bold text-black/50">pingvite.in</span>
-                </div>
-
-                <h2
-                  className={`mt-6 text-3xl font-extrabold tracking-tight text-black sm:text-4xl ${
-                    selectedTemplate.layout === 'sunlit-arch' ? 'font-bold italic' : ''
-                  }`}
-                >
-                  {customTitle || 'Your Event Title'}
-                </h2>
-
-                <p className="mt-4 max-w-xl text-base leading-relaxed text-black/80">
-                  {customMessage || 'Add your personal invitation message here.'}
-                </p>
-
-                <div className="mt-8 grid grid-cols-1 gap-4 rounded-[20px] bg-[#F9F8F6] p-5 sm:grid-cols-2">
-                  <div className="flex items-start gap-3">
-                    <div
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                      style={{
-                        backgroundColor: accentColor,
-                        color: activeSwatch.textOnBg,
-                      }}
-                    >
-                      <Calendar className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-black/50">
-                        When
-                      </div>
-                      <div className="mt-0.5 text-sm font-extrabold text-black">
-                        {eventDateText || 'Date & Time'}
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="flex items-start gap-3">
-                    <div
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
-                      style={{
-                        backgroundColor: accentColor,
-                        color: activeSwatch.textOnBg,
-                      }}
-                    >
-                      <MapPin className="h-5 w-5" />
-                    </div>
-                    <div>
-                      <div className="text-[11px] font-bold uppercase tracking-wider text-black/50">
-                        Where
-                      </div>
-                      <div className="mt-0.5 text-sm font-extrabold text-black">
-                        {venueText || 'Venue Location'}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {rsvpEnabled && (
-                  <div className="mt-7 flex flex-wrap items-center justify-between gap-4 border-t border-black/10 pt-6">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setPreviewRsvpSent(true);
-                        if (savedShareSlug) incrementInvitationRsvp(savedShareSlug);
-                      }}
-                      className="inline-flex items-center gap-2 rounded-full px-7 py-3.5 text-sm font-extrabold shadow-md transition hover:opacity-90"
-                      style={{
-                        backgroundColor: accentColor,
-                        color: activeSwatch.textOnBg,
-                      }}
-                    >
-                      <CheckCircle2 className="h-4 w-4" />
-                      {previewRsvpSent ? 'RSVP Confirmed!' : 'RSVP · Count Me In'}
-                    </button>
-
-                    <div className="flex items-center gap-2 text-xs font-bold text-black/65">
-                      <Users className="h-4 w-4 text-[#7cb518]" />
-                      <span>
-                        {previewRsvpSent ? 'You + 48 guests attending' : 'Instant RSVP tracking enabled'}
-                      </span>
-                    </div>
-                  </div>
-                )}
-              </div>
+            {/* Hidden QR code that the downloaded card copies. */}
+            <div ref={qrRef} hidden aria-hidden>
+              <QRCodeSVG value={qrTarget} size={132} level="M" marginSize={0} />
             </div>
 
             {/* Saved Invitations List */}
@@ -513,6 +451,11 @@ export const InvitationBuilderPage: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => {
+                          setSelectedTemplate(
+                            INVITATION_TEMPLATES.find((t) => t.id === inv.templateId) ??
+                              INVITATION_TEMPLATES[0]
+                          );
+                          setLinkedEventId(inv.eventId ?? '');
                           setCustomTitle(inv.customTitle);
                           setCustomMessage(inv.customMessage);
                           setEventDateText(inv.eventDateText);

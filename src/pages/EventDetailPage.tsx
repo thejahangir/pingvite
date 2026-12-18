@@ -25,6 +25,7 @@ import {
 } from '../lib/format';
 import type { TicketTierDTO } from '../types/pingvite';
 import { CategoryIcon } from '../components/CategoryIcon';
+import { useCoverAccent } from '../lib/useCoverAccent';
 
 export const EventDetailPage: React.FC = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -33,6 +34,8 @@ export const EventDetailPage: React.FC = () => {
   const { getEventBySlug, createBooking, user } = usePingvite();
 
   const event = slug ? getEventBySlug(slug) : undefined;
+  // The page takes its mood from the cover photo; buttons keep the brand orange.
+  const cover = useCoverAccent(event?.coverImage);
   // Only holds tiers the visitor has changed; selectedItems adds the default.
   const [quantities, setQuantities] = useState<Record<string, number>>({});
   const [attendeeName, setAttendeeName] = useState(user.name);
@@ -53,6 +56,17 @@ export const EventDetailPage: React.FC = () => {
     observer.observe(ticketPanel);
     return () => observer.disconnect();
   }, [ticketPanel]);
+
+  // "Book my seat" on an invitation opens the page at the tickets.
+  const openTickets = Boolean(state?.openTickets);
+  useEffect(() => {
+    if (!openTickets || !ticketPanel) return;
+    const timer = window.setTimeout(() => {
+      ticketPanel.scrollIntoView({ block: 'start' });
+      ticketPanel.focus({ preventScroll: true });
+    });
+    return () => window.clearTimeout(timer);
+  }, [openTickets, ticketPanel]);
 
   const selectedItems = useMemo(() => {
     if (!event) return [];
@@ -141,7 +155,27 @@ export const EventDetailPage: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] pb-20 text-black">
+    <div
+      className="relative isolate min-h-screen bg-[#FAFAFA] pb-20 text-black"
+      style={
+        cover
+          ? ({
+              '--ev-tint': cover.tint,
+              '--ev-accent': cover.accent,
+              '--ev-soft': cover.soft,
+            } as React.CSSProperties)
+          : undefined
+      }
+    >
+      <div
+        aria-hidden
+        className={`pointer-events-none absolute inset-x-0 top-0 -z-10 h-[680px] transition-opacity duration-700 ${
+          cover ? 'opacity-100' : 'opacity-0'
+        }`}
+        style={{
+          backgroundImage: cover ? `linear-gradient(to bottom, ${cover.tint}, #FAFAFA)` : undefined,
+        }}
+      />
       {/* Top Breadcrumb Bar */}
       <div className="border-b border-black/8 bg-white">
         <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
@@ -149,14 +183,19 @@ export const EventDetailPage: React.FC = () => {
             to="/"
             onClick={(e) => {
               // Step back to the list as it was, unless opening a new tab.
-              if (!state?.fromList || e.ctrlKey || e.metaKey || e.shiftKey) return;
+              if (!(state?.fromList || state?.fromInvite) || e.ctrlKey || e.metaKey || e.shiftKey)
+                return;
               e.preventDefault();
               navigate(-1);
             }}
             className="inline-flex items-center gap-1.5 text-sm font-bold text-black/75 hover:text-[#fb6107]"
           >
             <ArrowLeft className="h-4 w-4" />
-            {state?.fromList ? 'Back to events' : 'All events'}
+            {state?.fromInvite
+              ? 'Back to invitation'
+              : state?.fromList
+                ? 'Back to events'
+                : 'All events'}
           </Link>
           <button
             type="button"
@@ -182,7 +221,7 @@ export const EventDetailPage: React.FC = () => {
                   className="h-full w-full object-cover"
                 />
                 <div className="absolute left-4 top-4 flex flex-wrap gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-extrabold text-[#5c8001] shadow-sm">
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-white/95 px-3 py-1.5 text-xs font-extrabold text-[color:var(--ev-accent,#5c8001)] shadow-sm">
                     <CategoryIcon name={event.category.icon} className="h-3.5 w-3.5" />
                     {event.category.name}
                   </span>
@@ -205,7 +244,7 @@ export const EventDetailPage: React.FC = () => {
                       onClick={() => setActivePhoto(idx)}
                       className={`h-16 w-24 shrink-0 overflow-hidden rounded-xl border-2 transition ${
                         activePhoto === idx
-                          ? 'border-[#7cb518]'
+                          ? 'border-[color:var(--ev-accent,#7cb518)]'
                           : 'border-transparent opacity-70 hover:opacity-100'
                       }`}
                     >
@@ -224,8 +263,8 @@ export const EventDetailPage: React.FC = () => {
 
               {/* Key Info Pills */}
               <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <div className="flex items-start gap-3 rounded-2xl bg-[#F9F8F6] p-4">
-                  <Calendar className="mt-0.5 h-5 w-5 shrink-0 text-[#fb6107]" />
+                <div className="flex items-start gap-3 rounded-2xl bg-[color:var(--ev-tint,#F9F8F6)] p-4 transition-colors duration-700">
+                  <Calendar className="mt-0.5 h-5 w-5 shrink-0 text-[color:var(--ev-accent,#fb6107)]" />
                   <div>
                     <div className="text-xs font-bold uppercase tracking-wider text-black/50">
                       Date & Time
@@ -242,11 +281,11 @@ export const EventDetailPage: React.FC = () => {
                   </div>
                 </div>
 
-                <div className="flex items-start gap-3 rounded-2xl bg-[#F9F8F6] p-4">
+                <div className="flex items-start gap-3 rounded-2xl bg-[color:var(--ev-tint,#F9F8F6)] p-4 transition-colors duration-700">
                   {event.isOnline ? (
                     <Globe className="mt-0.5 h-5 w-5 shrink-0 text-[#5c8001]" />
                   ) : (
-                    <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[#fb6107]" />
+                    <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-[color:var(--ev-accent,#fb6107)]" />
                   )}
                   <div>
                     <div className="text-xs font-bold uppercase tracking-wider text-black/50">
@@ -284,7 +323,7 @@ export const EventDetailPage: React.FC = () => {
                   </div>
                 </div>
                 <Link
-                  to="/invitations"
+                  to={`/invitations?event=${encodeURIComponent(event.id)}`}
                   className="text-xs font-bold text-[#5c8001] hover:underline"
                 >
                   Create invite for friends →
@@ -307,9 +346,9 @@ export const EventDetailPage: React.FC = () => {
                     {event.highlights.map((item, idx) => (
                       <li
                         key={idx}
-                        className="flex items-start gap-2.5 rounded-2xl bg-[#F9F8F6] p-3 text-sm text-black/85"
+                        className="flex items-start gap-2.5 rounded-2xl bg-[color:var(--ev-tint,#F9F8F6)] p-3 text-sm text-black/85 transition-colors duration-700"
                       >
-                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#7cb518]" />
+                        <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[color:var(--ev-accent,#7cb518)]" />
                         <span>{item}</span>
                       </li>
                     ))}
@@ -360,7 +399,9 @@ export const EventDetailPage: React.FC = () => {
             <div
               ref={setTicketPanel}
               tabIndex={-1}
-              className="scroll-mt-20 rounded-[24px] border border-black/10 bg-white p-6 shadow-editorial focus:outline-none lg:sticky lg:top-24"
+              className={`scroll-mt-20 rounded-[24px] border border-black/10 bg-white p-6 shadow-editorial transition-colors duration-700 focus:outline-none lg:sticky lg:top-24 ${
+                cover ? 'border-t-4 border-t-[color:var(--ev-accent)]' : ''
+              }`}
             >
               <div className="flex items-center justify-between">
                 <h2 className="flex items-center gap-2 text-lg font-extrabold text-black">

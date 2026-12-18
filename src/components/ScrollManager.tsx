@@ -34,14 +34,16 @@ export const ScrollManager: React.FC = () => {
     // The first load is handled below.
     if (previous.entry === entry) return;
 
-    if (navigationType === 'PUSH') {
+    // An overlay with its own history entry, such as the stories, leaves the page in place.
+    const keepScroll = Boolean((location.state as { keepScroll?: boolean } | null)?.keepScroll);
+    if (navigationType === 'PUSH' && !keepScroll) {
       window.scrollTo({ top: 0, behavior: 'instant' });
     } else if (navigationType === 'POP' && previous.page !== page) {
       window.scrollTo({ top: positions.current?.[entry] ?? 0, behavior: 'instant' });
     }
     // REPLACE is a filter change, which stays in place.
     positions.current![entry] = window.scrollY;
-  }, [page, entry, navigationType]);
+  }, [page, entry, navigationType, location.state]);
 
   useEffect(() => {
     window.history.scrollRestoration = 'manual';

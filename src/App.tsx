@@ -10,6 +10,7 @@ import { Footer } from './components/Footer';
 import { HomePage } from './pages/HomePage';
 import { EventDetailPage } from './pages/EventDetailPage';
 import { PingPage } from './pages/PingPage';
+import { InvitePage } from './pages/InvitePage';
 import { MyTicketsPage } from './pages/MyTicketsPage';
 import { HostEventPage } from './pages/HostEventPage';
 import { InvitationBuilderPage } from './pages/InvitationBuilderPage';
@@ -30,7 +31,7 @@ const queryClient = new QueryClient();
 const hidePrivateLinks = (event: BeforeSendEvent): BeforeSendEvent => {
   const url = new URL(event.url);
   url.searchParams.delete('invite');
-  url.pathname = url.pathname.replace(/^\/ping\/.+/, '/ping');
+  url.pathname = url.pathname.replace(/^\/(ping|invite)\/.+/, '/$1');
   return { ...event, url: url.toString() };
 };
 
@@ -49,6 +50,7 @@ export function App() {
                   <Route path="/explore" element={<HomePage exploreMode />} />
                   <Route path="/events/:slug" element={<EventDetailPage />} />
                   <Route path="/ping/:slug" element={<PingPage />} />
+                  <Route path="/invite/:slug" element={<InvitePage />} />
                   <Route path="/my-tickets" element={<MyTicketsPage />} />
                   <Route path="/host" element={<HostEventPage />} />
                   <Route path="/invitations" element={<InvitationBuilderPage />} />

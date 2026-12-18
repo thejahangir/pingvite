@@ -36,6 +36,12 @@
   animation: hero-progress linear forwards;
 }
 
+@keyframes story-zoom {
+  to {
+    transform: scale(1.08);
+  }
+}
+
 @media print {
   .no-print {
     display: none !important;

@@ -275,7 +275,11 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
 
       {/* 4. Featured Events */}
       {!exploreMode && !onlineOnlyCity && selectedCategory === 'all' && !searchQuery && (
-        <FeaturedEvents events={featuredEvents} totalCount={allFeatured.length} />
+        <FeaturedEvents
+          events={featuredEvents}
+          totalCount={allFeatured.length}
+          stories={allFeatured}
+        />
       )}
 
       {/* ON HOLD: "Your weekend", until we decide whether to keep it.
