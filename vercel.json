@@ -3,6 +3,7 @@
   "buildCommand": "npx prisma generate && npm run build",
   "outputDirectory": "dist",
   "framework": "vite",
+  "regions": ["bom1"],
   "rewrites": [
     {
       "source": "/api/(.*)",
