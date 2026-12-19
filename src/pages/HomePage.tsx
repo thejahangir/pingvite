@@ -326,8 +326,8 @@ export const HomePage: React.FC<{ exploreMode?: boolean }> = ({ exploreMode = fa
 
           {/* 2. Compact Trust Strip (desktop only) */}
           <div className="hidden border-b border-black/8 bg-limewash lg:block">
-            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
-              <div className="flex flex-wrap items-center gap-6 text-xs font-bold text-black sm:text-sm">
+            <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-4 px-4 py-3.5 sm:px-6 lg:px-8">
+              <div className="flex flex-wrap items-center justify-center gap-6 text-xs font-bold text-black sm:text-sm">
                 <span className="inline-flex items-center gap-2">
                   <BadgeCheck className="h-4 w-4 text-[#7cb518]" />
                   <span>
